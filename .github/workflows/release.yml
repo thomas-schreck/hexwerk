@@ -46,8 +46,9 @@ jobs:
       - name: Build artifacts
         run: make dist VERSION="${GITHUB_REF_NAME#v}" BUILD="${{ github.run_number }}"
 
-      # SPDX SBOM; clones YARA-X at the notices version itself (the deps
-      # action keeps only the built library). Creation time = tag commit.
+      # SPDX SBOM; clones YARA-X itself with the crate overrides
+      # (scripts/yara-x-checkout.sh, same Cargo.lock hash as the build; the
+      # deps action keeps only the built library). Creation time = tag commit.
       - name: SBOM
         id: sbom
         run: |

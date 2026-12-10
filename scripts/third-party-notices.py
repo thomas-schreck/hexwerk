@@ -3,8 +3,11 @@
 
 Usage: scripts/third-party-notices.py <yara-x source checkout> [output]
 
-The YARA-X checkout must match the linked library version (e.g.
-`git clone --depth 1 --branch v1.23.0 https://github.com/VirusTotal/yara-x`).
+The YARA-X checkout must match what is linked: the library version with
+security/crate-overrides.txt applied (`scripts/yara-x-checkout.sh <dir>` for
+the current notices version). After a YARA-X update, edit the version line of
+THIRD_PARTY_NOTICES.md first; yara-x-checkout.sh then reports the new
+Cargo.lock hash for security/yara-x-cargo-lock.sha256.
 `cargo metadata` resolves the crates of `capi/` for aarch64-apple-darwin and
 downloads their sources into ~/.cargo/registry; no crate code is executed.
 License texts are taken from each crate's own LICENSE/COPYING/NOTICE files
@@ -16,7 +19,7 @@ import re
 import subprocess
 import sys
 
-from yara_x import checkout_version, crates
+from yara_x import checkout_version, crates, verify_checkout
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LICENSE_FILE = re.compile(r"^(LICEN[CS]E|COPYING|NOTICE|UNLICENSE)([-._].*)?$", re.I)
@@ -60,6 +63,7 @@ def main():
         sys.exit(__doc__)
     yara_x = pathlib.Path(sys.argv[1]).resolve()
     out = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "THIRD_PARTY_NOTICES.md"
+    verify_checkout(yara_x)
     version = checkout_version(yara_x)
 
     parts = ["""# Third-party notices

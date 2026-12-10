@@ -1,5 +1,5 @@
 name: hexwerk dependencies
-description: YARA-X built from source at the version of THIRD_PARTY_NOTICES.md (cached), libmagic from Homebrew; sets HOMEBREW_PREFIX for the build.
+description: YARA-X built from source at the version of THIRD_PARTY_NOTICES.md with security/crate-overrides.txt (cached), libmagic from Homebrew; sets HOMEBREW_PREFIX for the build.
 runs:
   using: composite
   steps:
@@ -14,7 +14,7 @@ runs:
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/hexwerk-deps
-        key: yara-x-${{ steps.v.outputs.version }}-${{ runner.os }}-${{ runner.arch }}-macos26
+        key: yara-x-${{ steps.v.outputs.version }}-${{ hashFiles('security/crate-overrides.txt', 'security/yara-x-cargo-lock.sha256', 'scripts/yara-x-checkout.sh', 'scripts/build-yara-x.sh') }}-${{ runner.os }}-${{ runner.arch }}-macos26
     - name: Build YARA-X
       shell: bash
       run: |
