@@ -7,9 +7,10 @@ Usage: scripts/sbom.py <version> [--yara-x <checkout>] [-o <output>]
 Lists what the app and the command line tool contain: the Swift packages of
 Package.resolved, YARA-X (`yara-x-capi`) with every Rust crate of its
 dependency tree for aarch64-apple-darwin (as in THIRD_PARTY_NOTICES.md), and
-libmagic. Without --yara-x the YARA-X source is cloned at the version of
-THIRD_PARTY_NOTICES.md into a temporary directory; a given checkout must
-have that version. The libmagic version is read from `magic.h` under
+libmagic. Without --yara-x scripts/yara-x-checkout.sh clones YARA-X at the
+version of THIRD_PARTY_NOTICES.md, with security/crate-overrides.txt applied,
+into a temporary directory; a given checkout must have that version and the
+overrides. The libmagic version is read from `magic.h` under
 HOMEBREW_PREFIX (the prefix the build links from, see Package.swift) unless
 --libmagic-version is given.
 
@@ -280,8 +281,7 @@ def main():
         yara_x = args.yara_x
         if yara_x is None:
             yara_x = pathlib.Path(tmp) / "yara-x"
-            subprocess.check_call(["git", "clone", "--quiet", "--depth", "1", "--branch", f"v{want}",
-                                   f"{REPO}.git", str(yara_x)])
+            subprocess.check_call([str(ROOT / "scripts" / "yara-x-checkout.sh"), str(yara_x)])
         yara_x = yara_x.resolve()
         if checkout_version(yara_x) != want:
             sys.exit(f"error: {yara_x} is YARA-X {checkout_version(yara_x)}, THIRD_PARTY_NOTICES.md is for {want}")

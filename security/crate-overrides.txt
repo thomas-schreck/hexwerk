@@ -1,0 +1,6 @@
+# Crate versions that replace those in YARA-X's Cargo.lock before it is built,
+# audited or listed (scripts/yara-x-checkout.sh). Use this for security fixes a
+# YARA-X release does not lock yet; drop a line once one does.
+# Format: <crate> <version> <reason>
+serde_json 1.0.157 RUSTSEC-2026-0659
+wasmtime 48.0.11 RUSTSEC-2026-0636

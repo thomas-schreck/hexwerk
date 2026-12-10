@@ -402,15 +402,15 @@ YARA-X 1.24.0 statically links 242 Rust crates (dependencies of `yara-x-capi` fo
 | cpubits | 0.1.1 | MIT OR Apache-2.0 |
 | cpufeatures | 0.2.17 | MIT OR Apache-2.0 |
 | cpufeatures | 0.3.1 | MIT OR Apache-2.0 |
-| cranelift-assembler-x64 | 0.135.10 | Apache-2.0 WITH LLVM-exception |
-| cranelift-bforest | 0.135.10 | Apache-2.0 WITH LLVM-exception |
-| cranelift-bitset | 0.135.10 | Apache-2.0 WITH LLVM-exception |
-| cranelift-codegen | 0.135.10 | Apache-2.0 WITH LLVM-exception |
-| cranelift-codegen-shared | 0.135.10 | Apache-2.0 WITH LLVM-exception |
-| cranelift-control | 0.135.10 | Apache-2.0 WITH LLVM-exception |
-| cranelift-entity | 0.135.10 | Apache-2.0 WITH LLVM-exception |
-| cranelift-frontend | 0.135.10 | Apache-2.0 WITH LLVM-exception |
-| cranelift-native | 0.135.10 | Apache-2.0 WITH LLVM-exception |
+| cranelift-assembler-x64 | 0.135.11 | Apache-2.0 WITH LLVM-exception |
+| cranelift-bforest | 0.135.11 | Apache-2.0 WITH LLVM-exception |
+| cranelift-bitset | 0.135.11 | Apache-2.0 WITH LLVM-exception |
+| cranelift-codegen | 0.135.11 | Apache-2.0 WITH LLVM-exception |
+| cranelift-codegen-shared | 0.135.11 | Apache-2.0 WITH LLVM-exception |
+| cranelift-control | 0.135.11 | Apache-2.0 WITH LLVM-exception |
+| cranelift-entity | 0.135.11 | Apache-2.0 WITH LLVM-exception |
+| cranelift-frontend | 0.135.11 | Apache-2.0 WITH LLVM-exception |
+| cranelift-native | 0.135.11 | Apache-2.0 WITH LLVM-exception |
 | crc32fast | 1.5.5 | MIT OR Apache-2.0 |
 | crossbeam-deque | 0.8.8 | MIT OR Apache-2.0 |
 | crossbeam-epoch | 0.9.21 | MIT OR Apache-2.0 |
@@ -517,8 +517,8 @@ YARA-X 1.24.0 statically links 242 Rust crates (dependencies of `yara-x-capi` fo
 | protobuf-support | 3.7.2 | MIT |
 | psl | 2.1.259 | MIT/Apache-2.0 |
 | psl-types | 2.0.11 | MIT/Apache-2.0 |
-| pulley-interpreter | 48.0.10 | Apache-2.0 WITH LLVM-exception |
-| pulley-macros | 48.0.10 | Apache-2.0 WITH LLVM-exception |
+| pulley-interpreter | 48.0.11 | Apache-2.0 WITH LLVM-exception |
+| pulley-macros | 48.0.11 | Apache-2.0 WITH LLVM-exception |
 | quote | 1.0.47 | MIT OR Apache-2.0 |
 | radium | 0.7.0 | MIT |
 | rand_core | 0.10.1 | MIT OR Apache-2.0 |
@@ -542,7 +542,7 @@ YARA-X 1.24.0 statically links 242 Rust crates (dependencies of `yara-x-capi` fo
 | serde | 1.0.229 | MIT OR Apache-2.0 |
 | serde_core | 1.0.229 | MIT OR Apache-2.0 |
 | serde_derive | 1.0.229 | MIT OR Apache-2.0 |
-| serde_json | 1.0.154 | MIT OR Apache-2.0 |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 |
 | serdect | 0.4.3 | Apache-2.0 OR MIT |
 | sha1 | 0.11.0 | MIT OR Apache-2.0 |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 |
@@ -587,16 +587,16 @@ YARA-X 1.24.0 statically links 242 Rust crates (dependencies of `yara-x-capi` fo
 | wasmparser | 0.245.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | wasmparser | 0.254.2 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | wasmprinter | 0.254.2 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
-| wasmtime | 48.0.10 | Apache-2.0 WITH LLVM-exception |
-| wasmtime-environ | 48.0.10 | Apache-2.0 WITH LLVM-exception |
-| wasmtime-internal-component-util | 48.0.10 | Apache-2.0 WITH LLVM-exception |
-| wasmtime-internal-core | 48.0.10 | Apache-2.0 WITH LLVM-exception |
-| wasmtime-internal-cranelift | 48.0.10 | Apache-2.0 WITH LLVM-exception |
-| wasmtime-internal-fiber | 48.0.10 | Apache-2.0 WITH LLVM-exception |
-| wasmtime-internal-jit-debug | 48.0.10 | Apache-2.0 WITH LLVM-exception |
-| wasmtime-internal-jit-icache-coherence | 48.0.10 | Apache-2.0 WITH LLVM-exception |
-| wasmtime-internal-unwinder | 48.0.10 | Apache-2.0 WITH LLVM-exception |
-| wasmtime-internal-versioned-export-macros | 48.0.10 | Apache-2.0 WITH LLVM-exception |
+| wasmtime | 48.0.11 | Apache-2.0 WITH LLVM-exception |
+| wasmtime-environ | 48.0.11 | Apache-2.0 WITH LLVM-exception |
+| wasmtime-internal-component-util | 48.0.11 | Apache-2.0 WITH LLVM-exception |
+| wasmtime-internal-core | 48.0.11 | Apache-2.0 WITH LLVM-exception |
+| wasmtime-internal-cranelift | 48.0.11 | Apache-2.0 WITH LLVM-exception |
+| wasmtime-internal-fiber | 48.0.11 | Apache-2.0 WITH LLVM-exception |
+| wasmtime-internal-jit-debug | 48.0.11 | Apache-2.0 WITH LLVM-exception |
+| wasmtime-internal-jit-icache-coherence | 48.0.11 | Apache-2.0 WITH LLVM-exception |
+| wasmtime-internal-unwinder | 48.0.11 | Apache-2.0 WITH LLVM-exception |
+| wasmtime-internal-versioned-export-macros | 48.0.11 | Apache-2.0 WITH LLVM-exception |
 | wnaf | 0.14.1 | Apache-2.0 OR MIT |
 | wyz | 0.5.1 | MIT |
 | x509-parser | 0.18.1 | MIT OR Apache-2.0 |
@@ -615,18 +615,18 @@ The following crates ship no license file; their SPDX license applies with the s
 
 - ascii_tree 0.1.1 (MIT), copyright: d.maetzke@bpressure.net
 - asn1-rs-impl 0.2.0 (MIT/Apache-2.0), copyright: Pierre Chifflier <chifflier@wzdftpd.net>
-- cranelift-assembler-x64 0.135.10 (Apache-2.0 WITH LLVM-exception), copyright: the crate authors
-- cranelift-bitset 0.135.10 (Apache-2.0 WITH LLVM-exception), copyright: The Cranelift Project Developers
-- pulley-interpreter 48.0.10 (Apache-2.0 WITH LLVM-exception), copyright: The Pulley Project Developers
-- pulley-macros 48.0.10 (Apache-2.0 WITH LLVM-exception), copyright: the crate authors
+- cranelift-assembler-x64 0.135.11 (Apache-2.0 WITH LLVM-exception), copyright: the crate authors
+- cranelift-bitset 0.135.11 (Apache-2.0 WITH LLVM-exception), copyright: The Cranelift Project Developers
+- pulley-interpreter 48.0.11 (Apache-2.0 WITH LLVM-exception), copyright: The Pulley Project Developers
+- pulley-macros 48.0.11 (Apache-2.0 WITH LLVM-exception), copyright: the crate authors
 - tinyzip 0.4.0 (MIT), copyright: the crate authors
 - wasm-encoder 0.245.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), copyright: Nick Fitzgerald <fitzgen@gmail.com>
 - wasmparser 0.245.1 (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT), copyright: Yury Delendik <ydelendik@mozilla.com>
-- wasmtime-internal-component-util 48.0.10 (Apache-2.0 WITH LLVM-exception), copyright: The Wasmtime Project Developers
-- wasmtime-internal-core 48.0.10 (Apache-2.0 WITH LLVM-exception), copyright: The Wasmtime Project Developers
-- wasmtime-internal-jit-debug 48.0.10 (Apache-2.0 WITH LLVM-exception), copyright: The Wasmtime Project Developers
-- wasmtime-internal-jit-icache-coherence 48.0.10 (Apache-2.0 WITH LLVM-exception), copyright: The Wasmtime Project Developers
-- wasmtime-internal-versioned-export-macros 48.0.10 (Apache-2.0 WITH LLVM-exception), copyright: The Wasmtime Project Developers
+- wasmtime-internal-component-util 48.0.11 (Apache-2.0 WITH LLVM-exception), copyright: The Wasmtime Project Developers
+- wasmtime-internal-core 48.0.11 (Apache-2.0 WITH LLVM-exception), copyright: The Wasmtime Project Developers
+- wasmtime-internal-jit-debug 48.0.11 (Apache-2.0 WITH LLVM-exception), copyright: The Wasmtime Project Developers
+- wasmtime-internal-jit-icache-coherence 48.0.11 (Apache-2.0 WITH LLVM-exception), copyright: The Wasmtime Project Developers
+- wasmtime-internal-versioned-export-macros 48.0.11 (Apache-2.0 WITH LLVM-exception), copyright: The Wasmtime Project Developers
 
 ## Crate license text 1
 
@@ -838,7 +838,7 @@ limitations under the License.
 
 ## Crate license text 2
 
-Applies to: adler2 2.0.1, allocator-api2 0.2.21, anyhow 1.0.104, async-trait 0.1.92, countme 3.0.1, daachorse 5.1.0, displaydoc 0.2.7, group 0.14.0, inventory 0.3.25, itoa 1.0.18, lazy_static 1.5.1, leb128fmt 0.1.0, minimal-lexical 0.2.1, once_cell 1.21.4, pin-project-lite 0.2.17, proc-macro2 1.0.107, quote 1.0.47, rowan 0.17.0, rsa 0.10.0, rustc-hash 1.1.0, rustc-hash 2.1.3, rustix 1.1.5, semver 1.0.28, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.154, simd_cesu8 1.2.0, syn 2.0.119, syn 3.0.10, text-size 1.1.1, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.13.0, unicode-ident 1.0.26, wasm-encoder 0.254.2, wasmparser 0.254.2, wasmprinter 0.254.2, zmij 1.0.23.
+Applies to: adler2 2.0.1, allocator-api2 0.2.21, anyhow 1.0.104, async-trait 0.1.92, countme 3.0.1, daachorse 5.1.0, displaydoc 0.2.7, group 0.14.0, inventory 0.3.25, itoa 1.0.18, lazy_static 1.5.1, leb128fmt 0.1.0, minimal-lexical 0.2.1, once_cell 1.21.4, pin-project-lite 0.2.17, proc-macro2 1.0.107, quote 1.0.47, rowan 0.17.0, rsa 0.10.0, rustc-hash 1.1.0, rustc-hash 2.1.3, rustix 1.1.5, semver 1.0.28, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.157, simd_cesu8 1.2.0, syn 2.0.119, syn 3.0.10, text-size 1.1.1, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.13.0, unicode-ident 1.0.26, wasm-encoder 0.254.2, wasmparser 0.254.2, wasmprinter 0.254.2, zmij 1.0.23.
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -1076,7 +1076,7 @@ limitations under the License.
 
 ## Crate license text 4
 
-Applies to: allocator-api2 0.2.21, anyhow 1.0.104, async-trait 0.1.92, constant_time_eq 0.6.1, daachorse 5.1.0, inventory 0.3.25, itoa 1.0.18, libc 0.2.190, mach2 0.6.0, proc-macro2 1.0.107, quote 1.0.47, rustc-hash 2.1.3, semver 1.0.28, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.154, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.13.0, unicode-ident 1.0.26.
+Applies to: allocator-api2 0.2.21, anyhow 1.0.104, async-trait 0.1.92, constant_time_eq 0.6.1, daachorse 5.1.0, inventory 0.3.25, itoa 1.0.18, libc 0.2.190, mach2 0.6.0, proc-macro2 1.0.107, quote 1.0.47, rustc-hash 2.1.3, semver 1.0.28, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.157, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typed-path 0.13.0, unicode-ident 1.0.26.
 
 ```text
 Apache License
@@ -1259,7 +1259,7 @@ END OF TERMS AND CONDITIONS
 
 ## Crate license text 5
 
-Applies to: cranelift-bforest 0.135.10, cranelift-codegen 0.135.10, cranelift-codegen-shared 0.135.10, cranelift-control 0.135.10, cranelift-entity 0.135.10, cranelift-frontend 0.135.10, cranelift-native 0.135.10, regalloc2 0.15.2, rustix 1.1.5, target-lexicon 0.13.5, wasm-encoder 0.254.2, wasmparser 0.254.2, wasmprinter 0.254.2, wasmtime 48.0.10, wasmtime-environ 48.0.10, wasmtime-internal-cranelift 48.0.10, wasmtime-internal-fiber 48.0.10, wasmtime-internal-unwinder 48.0.10.
+Applies to: cranelift-bforest 0.135.11, cranelift-codegen 0.135.11, cranelift-codegen-shared 0.135.11, cranelift-control 0.135.11, cranelift-entity 0.135.11, cranelift-frontend 0.135.11, cranelift-native 0.135.11, regalloc2 0.15.2, rustix 1.1.5, target-lexicon 0.13.5, wasm-encoder 0.254.2, wasmparser 0.254.2, wasmprinter 0.254.2, wasmtime 48.0.11, wasmtime-environ 48.0.11, wasmtime-internal-cranelift 48.0.11, wasmtime-internal-fiber 48.0.11, wasmtime-internal-unwinder 48.0.11.
 
 ```text
 Apache License

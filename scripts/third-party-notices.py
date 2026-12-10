@@ -3,8 +3,10 @@
 
 Usage: scripts/third-party-notices.py <yara-x source checkout> [output]
 
-The YARA-X checkout must match the linked library version (e.g.
-`git clone --depth 1 --branch v1.23.0 https://github.com/VirusTotal/yara-x`).
+The YARA-X checkout must match what is linked: the library version with
+security/crate-overrides.txt applied (`scripts/yara-x-checkout.sh <dir>` for
+the current notices version; after a YARA-X update, edit the version line of
+THIRD_PARTY_NOTICES.md first).
 `cargo metadata` resolves the crates of `capi/` for aarch64-apple-darwin and
 downloads their sources into ~/.cargo/registry; no crate code is executed.
 License texts are taken from each crate's own LICENSE/COPYING/NOTICE files
