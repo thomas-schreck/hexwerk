@@ -9,8 +9,8 @@ Package.resolved, YARA-X (`yara-x-capi`) with every Rust crate of its
 dependency tree for aarch64-apple-darwin (as in THIRD_PARTY_NOTICES.md), and
 libmagic. Without --yara-x scripts/yara-x-checkout.sh clones YARA-X at the
 version of THIRD_PARTY_NOTICES.md, with security/crate-overrides.txt applied,
-into a temporary directory; a given checkout must have that version and the
-overrides. The libmagic version is read from `magic.h` under
+into a temporary directory; a given checkout must be exactly that (version
+and the Cargo.lock hash in security/yara-x-cargo-lock.sha256). The libmagic version is read from `magic.h` under
 HOMEBREW_PREFIX (the prefix the build links from, see Package.swift) unless
 --libmagic-version is given.
 
@@ -29,7 +29,7 @@ import subprocess
 import sys
 import tempfile
 
-from yara_x import REPO, ROOT, TARGET, checkout_version, crate_graph, lock_checksums, notices_version
+from yara_x import REPO, ROOT, TARGET, checkout_version, crate_graph, lock_checksums, notices_version, verify_checkout
 
 PROJECT = "thomas-schreck/hexwerk"
 # Licenses of the Swift packages, as in THIRD_PARTY_NOTICES.md.
@@ -283,8 +283,7 @@ def main():
             yara_x = pathlib.Path(tmp) / "yara-x"
             subprocess.check_call([str(ROOT / "scripts" / "yara-x-checkout.sh"), str(yara_x)])
         yara_x = yara_x.resolve()
-        if checkout_version(yara_x) != want:
-            sys.exit(f"error: {yara_x} is YARA-X {checkout_version(yara_x)}, THIRD_PARTY_NOTICES.md is for {want}")
+        verify_checkout(yara_x)
         doc = build(args.version, yara_x, magic)
 
     errors = check(doc)

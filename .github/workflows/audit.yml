@@ -15,6 +15,7 @@ on:
       - scripts/audit-yara-x.py
       - security/audit-ignore.txt
       - security/crate-overrides.txt
+      - security/yara-x-cargo-lock.sha256
       - scripts/yara-x-checkout.sh
 
 permissions:

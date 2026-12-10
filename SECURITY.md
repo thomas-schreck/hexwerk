@@ -158,6 +158,13 @@ tracked in public issues labeled `type: security`.
   source at exactly the version in `THIRD_PARTY_NOTICES.md`
   (`scripts/build-yara-x.sh`), independent of the Homebrew bottle on the
   runner; `scripts/check-dependency-versions.sh` refuses a mismatch.
+- **Crate overrides:** when a YARA-X release still locks a crate with a known
+  vulnerability, `security/crate-overrides.txt` raises it to the fixed
+  version (`scripts/yara-x-checkout.sh`, used by the build, the audit, the
+  SBOM and the notices). The resulting `Cargo.lock` must match the hash in
+  `security/yara-x-cargo-lock.sha256`, and builds are stamped with it, so the
+  shipped library, the audit, the SBOM and the notices always describe the
+  same crates. An override that YARA-X has caught up with is an error.
 - **RustSec audit:** `scripts/audit-yara-x.py` checks the crates YARA-X links
   into hexwerk weekly and before every release. Accepted advisories are
   listed with their reason in `security/audit-ignore.txt`.

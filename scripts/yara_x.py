@@ -2,6 +2,7 @@
 
 Used by third-party-notices.py and sbom.py; not a script of its own.
 """
+import hashlib
 import json
 import pathlib
 import re
@@ -16,6 +17,31 @@ def notices_version():
     """YARA-X version THIRD_PARTY_NOTICES.md was generated for (and that release builds link)."""
     m = re.search(r"^## YARA-X ([0-9][0-9.]*)$", (ROOT / "THIRD_PARTY_NOTICES.md").read_text(), re.M)
     return m.group(1) if m else None
+
+
+def recorded_lock():
+    """(version, sha256) from security/yara-x-cargo-lock.sha256."""
+    for line in (ROOT / "security" / "yara-x-cargo-lock.sha256").read_text().splitlines():
+        if line.strip() and not line.startswith("#"):
+            version, digest = line.split()
+            return version, digest
+    raise SystemExit("error: security/yara-x-cargo-lock.sha256 has no entry")
+
+
+def verify_checkout(yara_x):
+    """Exit unless the checkout is the notices version with the crate overrides
+    applied, i.e. the Cargo.lock that release builds link (see
+    scripts/yara-x-checkout.sh)."""
+    want = notices_version()
+    have = checkout_version(yara_x)
+    if have != want:
+        raise SystemExit(f"error: {yara_x} is YARA-X {have}, THIRD_PARTY_NOTICES.md is for {want}")
+    version, digest = recorded_lock()
+    actual = hashlib.sha256((yara_x / "Cargo.lock").read_bytes()).hexdigest()
+    if version != want or actual != digest:
+        raise SystemExit(f"error: {yara_x}/Cargo.lock ({actual}) is not the patched lockfile recorded in "
+                         f"security/yara-x-cargo-lock.sha256 ({version} {digest}); "
+                         "use scripts/yara-x-checkout.sh <dir>")
 
 
 def checkout_version(yara_x):

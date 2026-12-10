@@ -1,0 +1,5 @@
+# SHA-256 of YARA-X's Cargo.lock after security/crate-overrides.txt is applied
+# (scripts/yara-x-checkout.sh checks it). Update it together with the overrides
+# or the YARA-X version, after reviewing the lockfile diff.
+# Format: <YARA-X version> <sha256>
+1.24.0 a3f768934c500d9b1677c484ac737a3c3c4321d8ff200cb4d98b8d0e2740c1d7
