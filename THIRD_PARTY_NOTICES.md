@@ -432,9 +432,9 @@ YARA-X 1.24.0 statically links 242 Rust crates (dependencies of `yara-x-capi` fo
 | digest | 0.11.3 | MIT OR Apache-2.0 |
 | displaydoc | 0.2.7 | MIT OR Apache-2.0 |
 | dsa | 0.7.0 | Apache-2.0 OR MIT |
-| ecdsa | 0.17.0 | Apache-2.0 OR MIT |
+| ecdsa | 0.17.1 | Apache-2.0 OR MIT |
 | either | 1.18.0 | MIT OR Apache-2.0 |
-| elliptic-curve | 0.14.1 | Apache-2.0 OR MIT |
+| elliptic-curve | 0.14.3 | Apache-2.0 OR MIT |
 | embedded-io | 0.4.0 | MIT OR Apache-2.0 |
 | embedded-io | 0.6.1 | MIT OR Apache-2.0 |
 | equivalent | 1.0.2 | Apache-2.0 OR MIT |
@@ -868,7 +868,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Crate license text 3
 
-Applies to: base16ct 1.0.0, base64ct 1.8.3, block-buffer 0.10.4, block-buffer 0.12.1, const-oid 0.10.3, cpubits 0.1.1, cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-bigint 0.7.11, crypto-common 0.1.7, crypto-common 0.2.2, der 0.8.2, digest 0.10.7, digest 0.11.3, elliptic-curve 0.14.1, hmac 0.13.0, hybrid-array 0.4.15, md-5 0.11.0, md2 0.11.0, p256 0.14.0, p384 0.14.0, pem-rfc7468 1.0.0, pkcs1 0.8.0, pkcs8 0.11.0, primefield 0.14.0, primeorder 0.14.0, sec1 0.8.1, sha1 0.11.0, sha2 0.10.9, sha2 0.11.1, signature 3.0.0, spki 0.8.1, wnaf 0.14.1.
+Applies to: base16ct 1.0.0, base64ct 1.8.3, block-buffer 0.10.4, block-buffer 0.12.1, const-oid 0.10.3, cpubits 0.1.1, cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-bigint 0.7.11, crypto-common 0.1.7, crypto-common 0.2.2, der 0.8.2, digest 0.10.7, digest 0.11.3, elliptic-curve 0.14.3, hmac 0.13.0, hybrid-array 0.4.15, md-5 0.11.0, md2 0.11.0, p256 0.14.0, p384 0.14.0, pem-rfc7468 1.0.0, pkcs1 0.8.0, pkcs8 0.11.0, primefield 0.14.0, primeorder 0.14.0, sec1 0.8.1, sha1 0.11.0, sha2 0.10.9, sha2 0.11.1, signature 3.0.0, spki 0.8.1, wnaf 0.14.1.
 
 ```text
 Apache License
@@ -2485,7 +2485,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Crate license text 16
 
-Applies to: dsa 0.7.0, ecdsa 0.17.0, rfc6979 0.6.0, signature 3.0.0.
+Applies to: dsa 0.7.0, ecdsa 0.17.1, rfc6979 0.6.0, signature 3.0.0.
 
 ```text
 Copyright (c) 2018-2026 RustCrypto Developers
@@ -2713,7 +2713,7 @@ SOFTWARE.
 
 ## Crate license text 24
 
-Applies to: dsa 0.7.0, ecdsa 0.17.0, rfc6979 0.6.0.
+Applies to: dsa 0.7.0, ecdsa 0.17.1, rfc6979 0.6.0.
 
 ```text
 Apache License
@@ -3428,7 +3428,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Crate license text 36
 
-Applies to: elliptic-curve 0.14.1, p256 0.14.0.
+Applies to: elliptic-curve 0.14.3, p256 0.14.0.
 
 ```text
 Copyright (c) 2020-2026 RustCrypto Developers
