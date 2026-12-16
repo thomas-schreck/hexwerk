@@ -8,6 +8,8 @@ APP    := dist/hexwerk.app
 XPC    := $(APP)/Contents/XPCServices/de.schreck-thomas.hexwerk.Parser.xpc
 # How the parser service is signed: by `app` and, identically, `sandbox-probes`.
 SIGN_PARSER := codesign --force --sign - --options runtime --entitlements Resources/Parser.entitlements
+# Sparkle (updates) from the resolved package; `make app` embeds it.
+SPARKLE := .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework
 # Release version and build number; the release workflow passes them from the tag.
 # Local builds take the version from the nearest git tag, e.g. 0.2.0+5.gabc1234
 # five commits after v0.2.0 (scripts/version.sh); computed once per run.
@@ -112,9 +114,20 @@ app: build
 		-c "Set :CFBundleVersion $(BUILD)" $(XPC)/Contents/Info.plist
 	cp .build/release/HexwerkParser $(XPC)/Contents/MacOS/HexwerkParser
 	$(SIGN_PARSER) $(XPC)
+	# Sparkle, re-signed inside out like the app (its helpers first; the
+	# downloader keeps its network entitlement).
+	mkdir -p $(APP)/Contents/Frameworks
+	ditto $(SPARKLE) $(APP)/Contents/Frameworks/Sparkle.framework
+	codesign --force --sign - --options runtime $(APP)/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices/Installer.xpc
+	codesign --force --sign - --options runtime --preserve-metadata=entitlements \
+		$(APP)/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices/Downloader.xpc
+	codesign --force --sign - --options runtime $(APP)/Contents/Frameworks/Sparkle.framework/Versions/B/Autoupdate
+	codesign --force --sign - --options runtime $(APP)/Contents/Frameworks/Sparkle.framework/Versions/B/Updater.app
+	codesign --force --sign - --options runtime $(APP)/Contents/Frameworks/Sparkle.framework
 	# The app itself runs no JIT any more (parsers, YARA and scripts live in
-	# the XPC service), so it gets the Hardened Runtime without exceptions.
-	codesign --force --sign - --options runtime $(APP)
+	# the XPC service); its one exception lets the ad-hoc signed app load
+	# Sparkle (Resources/app.entitlements).
+	codesign --force --sign - --options runtime --entitlements Resources/app.entitlements $(APP)
 	@echo "→ $(APP)"
 
 # Test-only bundle for XPCSandboxTests (#134): the parser service built

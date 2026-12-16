@@ -36,6 +36,7 @@ PROJECT = "thomas-schreck/hexwerk"
 SWIFT_LICENSES = {
     "swift-argument-parser": "Apache-2.0 WITH Swift-exception",
     "yams": "MIT",
+    "sparkle": "MIT AND BSD-2-Clause AND Zlib",
 }
 CRATES_IO = "registry+https://github.com/rust-lang/crates.io-index"
 RELATIONSHIPS = {"DESCRIBES", "DEPENDS_ON", "STATIC_LINK", "CONTAINS"}
@@ -153,7 +154,8 @@ def build(version, yara_x, magic_version):
 
     for pin, p in swift_packages():
         packages.append(p)
-        rels.append((root_id, "STATIC_LINK", p["SPDXID"]))
+        # Sparkle is a framework inside the app bundle, the rest is linked in.
+        rels.append((root_id, "CONTAINS" if pin["identity"] == "sparkle" else "STATIC_LINK", p["SPDXID"]))
         if pin["identity"] == "yams":
             # The bundled copy has no version of its own, hence no purl.
             libyaml = package(

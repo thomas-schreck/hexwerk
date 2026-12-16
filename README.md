@@ -172,15 +172,17 @@ included in the CLI archive under `completions/` and `man/`. For a source build,
 
 `$XDG_CONFIG_HOME` is respected (not for the recovery folder).
 
-The app makes one kind of network request: at most once a day it asks the
-GitHub releases API (`api.github.com/repos/thomas-schreck/hexwerk/releases`)
-for the newest release and shows "Update Available" in the hexwerk menu when it is
-newer (a beta also hears of newer betas, a stable version only of stable
-releases). The request carries only a `hexwerk/<version>` User-Agent, nothing is
-downloaded. Turn it off with *hexwerk > Check for Updates Automatically*
-(`"checkForUpdates": false` in `settings.json`); builds without a version (`dev`)
-never check. The CLI and the parser helper make no network connections; the
-sandboxed processes that parse file content could not make any (see
+The app updates itself with [Sparkle](https://sparkle-project.org): at most
+once a day it reads the appcast of the latest release
+(`github.com/thomas-schreck/hexwerk/releases/latest/download/appcast.xml`) and,
+when there is a newer version, asks whether to install it. Updates and the
+appcast are signed (EdDSA); Sparkle checks both signatures before it installs
+anything. Pre-releases are not offered. Turn the automatic check off with
+*hexwerk > Check for Updates Automatically* (`"checkForUpdates": false` in
+`settings.json`); *Check for Updates…* checks at once. Local builds (`dev` or a
+version with `+`) never check. These are the app's only network connections;
+the CLI and the parser helper make none, and the sandboxed processes that parse
+file content could not make any (see
 [SECURITY.md](SECURITY.md#sandboxing)).
 
 ## Language

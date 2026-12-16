@@ -331,7 +331,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
         let app = NSMenu()
         app.addItem(withTitle: L("About hexwerk"), action: #selector(showAbout(_:)), keyEquivalent: "")
-        app.addItem(UpdateChecker.shared.menuItem)
         app.addItem(withTitle: L("Check for Updates…"), action: #selector(checkForUpdates(_:)), keyEquivalent: "")
         app.addItem(
             withTitle: L("Check for Updates Automatically"), action: #selector(toggleAutomaticUpdateCheck(_:)), keyEquivalent: "")
@@ -499,19 +498,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         a.runModal()
     }
 
-    // MARK: Updates (#119)
+    // MARK: Updates (#119, Sparkle)
 
     @objc func checkForUpdates(_ sender: Any?) { UpdateChecker.shared.checkManually() }
 
     @objc func toggleAutomaticUpdateCheck(_ sender: Any?) {
         UpdateChecker.shared.isEnabled.toggle()
-        if UpdateChecker.shared.isEnabled { UpdateChecker.shared.start() }
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(toggleAutomaticUpdateCheck(_:)) {
             item.state = UpdateChecker.shared.isEnabled ? .on : .off
-            return BuildInfo.current.version != "dev"
+            return UpdateChecker.isReleaseBuild
         }
         if item.action == #selector(setLanguage(_:)) {
             let current = Settings.shared.string(forKey: "language") ?? "system"

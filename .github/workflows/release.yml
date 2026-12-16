@@ -25,6 +25,9 @@ jobs:
       # Deploy key with write access to thomas-schreck/homebrew-tap; without
       # it the tap update is skipped.
       TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}
+      # EdDSA key that signs the update and the appcast (Sparkle); the app
+      # carries its public half (SUPublicEDKey).
+      SPARKLE_ED_KEY: ${{ secrets.SPARKLE_ED_KEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,6 +48,14 @@ jobs:
 
       - name: Build artifacts
         run: make dist VERSION="${GITHUB_REF_NAME#v}" BUILD="${{ github.run_number }}"
+
+      # Sparkle appcast for this release (releases/latest/download/appcast.xml).
+      - name: Appcast
+        run: |
+          [ -n "$SPARKLE_ED_KEY" ] || { echo "SPARKLE_ED_KEY missing" >&2; exit 1; }
+          v="${GITHUB_REF_NAME#v}"
+          scripts/appcast.sh "$v" "${{ github.run_number }}" "dist/hexwerk-$v.zip" \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/hexwerk-$v.zip" dist/appcast.xml
 
       # SPDX SBOM; clones YARA-X itself with the crate overrides
       # (scripts/yara-x-checkout.sh, same Cargo.lock hash as the build; the
@@ -107,7 +118,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" $pre --verify-tag \
             --title "hexwerk $v" --notes-file notes.md --generate-notes \
             "dist/hexwerk-$v.dmg" "dist/hexwerk-$v.zip" "dist/hexwerk-cli-$v-arm64.tar.gz" \
-            "dist/hexwerk-$v.spdx.json" dist/SHA256SUMS
+            "dist/hexwerk-$v.spdx.json" dist/SHA256SUMS dist/appcast.xml
 
       - name: Update Homebrew tap
         if: env.TAP_DEPLOY_KEY != ''

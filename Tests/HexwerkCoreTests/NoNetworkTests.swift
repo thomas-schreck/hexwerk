@@ -2,7 +2,8 @@ import Foundation
 import Testing
 
 /// hexwerk makes no network connections (issue #38), except the app's
-/// update check (#119), which may use URLSession from one file only.
+/// updates (#119), which Sparkle makes from its own framework: hexwerk's
+/// code uses no networking API at all.
 ///
 /// Checked statically on the build output with `nm`/`otool`, so the test
 /// needs `swift build` first (like the CLI tests):
@@ -61,37 +62,28 @@ import Testing
         return out
     }
 
-    /// The app may use URLSession for the update check (#119); the CLI and
-    /// the parser helper may not.
-    static let appUpdateCheckAPIs = ["URLSession", "URLRequest"]
-    static let updateCheckSource = "Sources/HexwerkApp/UpdateChecker.swift"
-
     @Test func binariesUseNoNetworkingAPIs() throws {
         let binaries = ["hexwerk", "HexwerkApp", "HexwerkParser"].map { Self.build.appendingPathComponent("debug/\($0)").path }
             .filter { FileManager.default.isExecutableFile(atPath: $0) }
         try #require(binaries.contains { $0.hasSuffix("/hexwerk") }, "swift build missing")
         for bin in binaries {
             let libs = try tool("/usr/bin/otool", ["-L", bin])
-            // URLSession lives in CFNetwork; the macOS 26 SDK links it into the app.
-            let allowedLibraries = bin.hasSuffix("/HexwerkApp") ? ["CFNetwork.framework"] : []
-            for l in Self.forbiddenLibraries where !allowedLibraries.contains(l) {
+            for l in Self.forbiddenLibraries {
                 // "/Network.framework", or it would match inside "CFNetwork.framework".
                 #expect(!libs.contains("/" + l), "\(bin) links \(l)")
             }
             let symbols = try undefinedSymbols([bin])
             #expect(symbols.count > 100, "nm returned too little for \(bin)")
             for s in symbols {
-                let allowed = bin.hasSuffix("/HexwerkApp") ? Self.appUpdateCheckAPIs : []
-                for api in Self.forbiddenAPIs where s.contains(api) && !allowed.contains(api) {
+                for api in Self.forbiddenAPIs where s.contains(api) {
                     Issue.record("\(bin) imports \(s)")
                 }
             }
         }
     }
 
-    /// Only the update checker uses URLSession, so the exception above
-    /// cannot spread unnoticed.
-    @Test func onlyUpdateCheckerUsesURLSession() throws {
+    /// No source file uses URLSession; updates go through Sparkle.
+    @Test func noSourceUsesURLSession() throws {
         let sources = Self.root.appendingPathComponent("Sources")
         let e = FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)
         var users: [String] = []
@@ -102,7 +94,7 @@ import Testing
                 users.append(String(u.path.dropFirst(Self.root.path.count + 1)))
             }
         }
-        #expect(users == [Self.updateCheckSource])
+        #expect(users.isEmpty, "\(users)")
     }
 
     @Test func ownCodeCallsNoSocketFunctions() throws {
