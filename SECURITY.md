@@ -168,8 +168,17 @@ tracked in public issues labeled `type: security`.
 - **RustSec audit:** `scripts/audit-yara-x.py` checks the crates YARA-X links
   into hexwerk weekly and before every release. Accepted advisories are
   listed with their reason in `security/audit-ignore.txt`.
-- **Hardened Runtime:** the app is signed with the Hardened Runtime without
-  exceptions; the parser helper adds only its sandbox and JIT entitlements;
+- **Updates** (Sparkle): the app reads the appcast of the latest release and
+  installs an update only after asking. Both are signed with an EdDSA key
+  whose public half is in `Info.plist`; the app refuses an unsigned appcast
+  (`SURequireSignedFeed`) and checks the update before unpacking it
+  (`SUVerifyUpdateBeforeExtraction`). This is the only network access in
+  hexwerk, and it lives in `Sparkle.framework`: hexwerk's own code uses no
+  networking API (`NoNetworkTests`).
+- **Hardened Runtime:** the app is signed with the Hardened Runtime with one
+  exception for now: ad-hoc signed code has no Team ID, so library validation
+  is off (`Resources/app.entitlements`) to load the embedded
+  `Sparkle.framework`; it goes away with a Developer ID signature. The parser helper adds only its sandbox and JIT entitlements;
   the CLI, whose sandboxed child process (the same signed binary) runs YARA-X
   and JavaScriptCore, gets exactly the two JIT entitlements in
   `Resources/cli.entitlements`. Builds run on a fixed
