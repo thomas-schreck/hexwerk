@@ -28,6 +28,10 @@ jobs:
       # EdDSA key that signs the update and the appcast (Sparkle); the app
       # carries its public half (SUPublicEDKey).
       SPARKLE_ED_KEY: ${{ secrets.SPARKLE_ED_KEY }}
+      # Developer ID signing and notarization (App Store Connect API key).
+      SIGN_ID: "Developer ID Application: Thomas Schreck (BZ2FAUGS9B)"
+      NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+      NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,8 +50,34 @@ jobs:
           swift build
           swift test
 
+      # The Developer ID certificate in a keychain of its own, and the
+      # notary key as a file; both are removed in the last step.
+      - name: Signing keychain
+        env:
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+        run: |
+          for v in DEVELOPER_ID_P12 DEVELOPER_ID_P12_PASSWORD NOTARY_KEY NOTARY_KEY_ID NOTARY_ISSUER_ID; do
+            [ -n "${!v}" ] || { echo "$v missing" >&2; exit 1; }
+          done
+          kc="$RUNNER_TEMP/signing.keychain-db"
+          kcpw=$(openssl rand -base64 24)
+          security create-keychain -p "$kcpw" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$kcpw" "$kc"
+          printf '%s' "$DEVELOPER_ID_P12" | base64 --decode > "$RUNNER_TEMP/devid.p12"
+          security import "$RUNNER_TEMP/devid.p12" -k "$kc" -P "$DEVELOPER_ID_P12_PASSWORD" -T /usr/bin/codesign
+          rm -f "$RUNNER_TEMP/devid.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpw" "$kc" >/dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$kc" | grep -F "$SIGN_ID"
+          printf '%s\n' "$NOTARY_KEY" > "$RUNNER_TEMP/notary.p8"
+          echo "NOTARY_KEY_PATH=$RUNNER_TEMP/notary.p8" >> "$GITHUB_ENV"
+
+      # Signed with the Developer ID, app, CLI and DMG notarized.
       - name: Build artifacts
-        run: make dist VERSION="${GITHUB_REF_NAME#v}" BUILD="${{ github.run_number }}"
+        run: make dist VERSION="${GITHUB_REF_NAME#v}" BUILD="${{ github.run_number }}" SIGN_ID="$SIGN_ID"
 
       # Sparkle appcast for this release (releases/latest/download/appcast.xml).
       - name: Appcast
@@ -100,10 +130,7 @@ jobs:
           Verify that a download was built by this repository's release workflow:
           \`gh attestation verify hexwerk-$v.dmg -R thomas-schreck/hexwerk\`
 
-          ## First start
-          hexwerk is ad-hoc signed, not notarized. macOS blocks the first start of a downloaded copy:
-          open it once, then allow it under *System Settings → Privacy & Security → Open Anyway*.
-          Alternatively: \`xattr -dr com.apple.quarantine /Applications/hexwerk.app\`.
+          The app, the CLI and the DMG are signed with the Developer ID of Thomas Schreck (BZ2FAUGS9B) and notarized by Apple.
 
           Third-party licenses are in \`THIRD_PARTY_NOTICES.md\` (in the app under Contents/Resources and in the CLI archive).
           NOTES
@@ -138,3 +165,9 @@ jobs:
           git commit -am "hexwerk $v"
           git push
           rm -f "$key"
+
+      - name: Remove signing keychain
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/notary.p8"

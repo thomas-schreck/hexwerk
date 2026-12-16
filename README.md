@@ -111,9 +111,9 @@ brew install thomas-schreck/tap/hexwerk          # CLI
 ```
 
 Or download the app and CLI from the
-[releases page](https://github.com/thomas-schreck/hexwerk/releases). The app is
-not notarized: on first start allow it under *System Settings → Privacy &
-Security → Open Anyway*.
+[releases page](https://github.com/thomas-schreck/hexwerk/releases). Releases
+from 0.4.1 on are signed with a Developer ID and notarized by Apple, so macOS
+opens them without a warning. Local builds (`make app`) are ad-hoc signed.
 
 ## Build and install
 
