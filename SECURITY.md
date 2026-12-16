@@ -175,10 +175,15 @@ tracked in public issues labeled `type: security`.
   (`SUVerifyUpdateBeforeExtraction`). This is the only network access in
   hexwerk, and it lives in `Sparkle.framework`: hexwerk's own code uses no
   networking API (`NoNetworkTests`).
-- **Hardened Runtime:** the app is signed with the Hardened Runtime with one
-  exception for now: ad-hoc signed code has no Team ID, so library validation
-  is off (`Resources/app.entitlements`) to load the embedded
-  `Sparkle.framework`; it goes away with a Developer ID signature. The parser helper adds only its sandbox and JIT entitlements;
+- **Signing:** releases are signed with the Developer ID of Thomas Schreck
+  (team BZ2FAUGS9B) with a secure timestamp and notarized by Apple (app, CLI
+  and DMG; `scripts/notarize.sh`). The certificate and the notary API key
+  live only in the release workflow's secrets and a keychain it deletes
+  afterwards.
+- **Hardened Runtime:** release builds have no exception in the app itself.
+  Local ad-hoc builds turn off library validation
+  (`Resources/app.entitlements`), because ad-hoc signed code has no Team ID
+  and could not load the embedded `Sparkle.framework` otherwise. The parser helper adds only its sandbox and JIT entitlements;
   the CLI, whose sandboxed child process (the same signed binary) runs YARA-X
   and JavaScriptCore, gets exactly the two JIT entitlements in
   `Resources/cli.entitlements`. Builds run on a fixed

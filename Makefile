@@ -6,8 +6,25 @@ export HOMEBREW_PREFIX
 APP    := dist/hexwerk.app
 # Sandboxed helper for the parsers (#102); the name is its bundle identifier.
 XPC    := $(APP)/Contents/XPCServices/de.schreck-thomas.hexwerk.Parser.xpc
+# Signing identity: ad-hoc (-) by default; releases pass the Developer ID
+# (SIGN_ID="Developer ID Application: …"), which adds a secure timestamp and
+# drops the ad-hoc-only exception in Resources/app.entitlements.
+SIGN_ID ?= -
+ifeq ($(SIGN_ID),-)
+CODESIGN := codesign --force --sign - --options runtime
+APP_ENTITLEMENTS := --entitlements Resources/app.entitlements
+else
+CODESIGN := codesign --force --sign "$(SIGN_ID)" --timestamp --options runtime
+APP_ENTITLEMENTS :=
+endif
+# Notarization (`make dist`): a notarytool keychain profile (NOTARY_PROFILE),
+# or the App Store Connect API key in NOTARY_KEY_PATH, NOTARY_KEY_ID and
+# NOTARY_ISSUER_ID (release workflow). Without either, nothing is notarized.
+NOTARY_PROFILE ?=
+export NOTARY_PROFILE
+NOTARIZE := $(if $(or $(NOTARY_PROFILE),$(NOTARY_KEY_PATH)),scripts/notarize.sh)
 # How the parser service is signed: by `app` and, identically, `sandbox-probes`.
-SIGN_PARSER := codesign --force --sign - --options runtime --entitlements Resources/Parser.entitlements
+SIGN_PARSER := $(CODESIGN) --entitlements Resources/Parser.entitlements
 # Sparkle (updates) from the resolved package; `make app` embeds it.
 SPARKLE := .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework
 # Release version and build number; the release workflow passes them from the tag.
@@ -64,7 +81,7 @@ lint:
 # CLI signed with the Hardened Runtime; its sandboxed child process (the same
 # binary, #129) runs YARA-X and JavaScriptCore and needs the two JIT entitlements.
 sign-cli: build
-	codesign --force --sign - --options runtime --entitlements Resources/cli.entitlements .build/release/hexwerk
+	$(CODESIGN) --entitlements Resources/cli.entitlements .build/release/hexwerk
 
 # Shell completions and man page for the CLI tarball, generated in English from
 # the release binary. generate-manual is the tool behind argument-parser's
@@ -118,16 +135,16 @@ app: build
 	# downloader keeps its network entitlement).
 	mkdir -p $(APP)/Contents/Frameworks
 	ditto $(SPARKLE) $(APP)/Contents/Frameworks/Sparkle.framework
-	codesign --force --sign - --options runtime $(APP)/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices/Installer.xpc
-	codesign --force --sign - --options runtime --preserve-metadata=entitlements \
+	$(CODESIGN) $(APP)/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices/Installer.xpc
+	$(CODESIGN) --preserve-metadata=entitlements \
 		$(APP)/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices/Downloader.xpc
-	codesign --force --sign - --options runtime $(APP)/Contents/Frameworks/Sparkle.framework/Versions/B/Autoupdate
-	codesign --force --sign - --options runtime $(APP)/Contents/Frameworks/Sparkle.framework/Versions/B/Updater.app
-	codesign --force --sign - --options runtime $(APP)/Contents/Frameworks/Sparkle.framework
+	$(CODESIGN) $(APP)/Contents/Frameworks/Sparkle.framework/Versions/B/Autoupdate
+	$(CODESIGN) $(APP)/Contents/Frameworks/Sparkle.framework/Versions/B/Updater.app
+	$(CODESIGN) $(APP)/Contents/Frameworks/Sparkle.framework
 	# The app itself runs no JIT any more (parsers, YARA and scripts live in
-	# the XPC service); its one exception lets the ad-hoc signed app load
-	# Sparkle (Resources/app.entitlements).
-	codesign --force --sign - --options runtime --entitlements Resources/app.entitlements $(APP)
+	# the XPC service). Ad-hoc builds need one exception to load Sparkle
+	# (Resources/app.entitlements); Developer ID builds need none.
+	$(CODESIGN) $(APP_ENTITLEMENTS) $(APP)
 	@echo "→ $(APP)"
 
 # Test-only bundle for XPCSandboxTests (#134): the parser service built
@@ -149,7 +166,7 @@ sandbox-probes: build
 		-c "Set :CFBundleExecutable HexwerkParserProbes" $(PROBES_XPC)/Contents/Info.plist
 	cp .build/release/HexwerkParserProbes $(PROBES_XPC)/Contents/MacOS/HexwerkParserProbes
 	$(SIGN_PARSER) $(PROBES_XPC)
-	codesign --force --sign - --options runtime $(PROBES)
+	$(CODESIGN) $(PROBES)
 	@echo "→ $(PROBES)"
 
 # Ersetzt /Applications/hexwerk.app (alte Version in den Papierkorb).
@@ -165,11 +182,17 @@ install-app: app
 # Release artifacts: app as DMG and ZIP, CLI as tarball (with completions and
 # man page), SHA256SUMS.
 dist: app sign-cli cli-docs
+	@if [ -n "$(NOTARIZE)" ] && [ "$(SIGN_ID)" = - ]; then echo "notarization needs SIGN_ID (Developer ID)" >&2; exit 1; fi
 	rm -rf .build/dist && mkdir -p .build/dist/dmg .build/dist/cli/hexwerk-cli-$(VERSION)
 	rm -f dist/hexwerk-*.dmg dist/hexwerk-*.zip dist/hexwerk-cli-*.tar.gz dist/SHA256SUMS
+	# Notarized before packing, so ZIP and DMG carry the stapled app.
+	$(if $(NOTARIZE),$(NOTARIZE) $(APP))
+	$(if $(NOTARIZE),$(NOTARIZE) .build/release/hexwerk)
 	ditto -c -k --keepParent $(APP) dist/hexwerk-$(VERSION).zip
 	cp -R $(APP) .build/dist/dmg/ && ln -s /Applications .build/dist/dmg/Applications
 	hdiutil create -quiet -volname "hexwerk $(VERSION)" -srcfolder .build/dist/dmg -ov -format UDZO dist/hexwerk-$(VERSION).dmg
+	$(if $(NOTARIZE),codesign --force --sign "$(SIGN_ID)" --timestamp dist/hexwerk-$(VERSION).dmg)
+	$(if $(NOTARIZE),$(NOTARIZE) dist/hexwerk-$(VERSION).dmg)
 	cp .build/release/hexwerk $(HOMEBREW_PREFIX)/share/misc/magic.mgc LICENSE THIRD_PARTY_NOTICES.md \
 		.build/dist/cli/hexwerk-cli-$(VERSION)/
 	cp -R $(CLI_DOCS)/completions $(CLI_DOCS)/man .build/dist/cli/hexwerk-cli-$(VERSION)/
