@@ -2,6 +2,7 @@
 
 # hexwerk
 
+[![CI](https://github.com/thomas-schreck/hexwerk/actions/workflows/ci.yml/badge.svg)](https://github.com/thomas-schreck/hexwerk/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/thomas-schreck/hexwerk/badge)](https://scorecard.dev/viewer/?uri=github.com/thomas-schreck/hexwerk)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16417/badge)](https://www.bestpractices.dev/projects/16417)
 
