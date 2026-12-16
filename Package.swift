@@ -32,6 +32,8 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.6.0"),
         .package(url: "https://github.com/jpsim/Yams.git", from: "6.2.0"),
+        // Updates for the app: checks the appcast, downloads, verifies and installs.
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.11.0"),
     ],
     targets: [
         .target(name: "HexwerkCore"),
@@ -105,9 +107,11 @@ let package = Package(
             name: "HexwerkApp",
             dependencies: [
                 "HexwerkCore", "HexwerkKaitai", "HexwerkYARA", "HexwerkScript", "HexwerkMagic",
-                "HexwerkHelper",
+                "HexwerkHelper", .product(name: "Sparkle", package: "Sparkle"),
             ],
-            swiftSettings: brewHeaders
+            swiftSettings: brewHeaders,
+            // `make app` puts Sparkle.framework into Contents/Frameworks.
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
         // Timings on a large generated file: `make bench` (release build).
         .executableTarget(

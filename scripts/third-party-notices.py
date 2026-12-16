@@ -102,6 +102,8 @@ constants are taken from RFC 1319 and RFC 1320.
     section("libyaml (bundled in Yams)", "MIT.", LIBYAML)
     section("Swift Argument Parser", "Apache-2.0 (with Runtime Library Exception). Swift package, command line tool only.",
             (co / "swift-argument-parser" / "LICENSE.txt").read_text())
+    section("Sparkle", "MIT, with bsdiff (BSD-2-Clause), sais-lite (MIT) and Ed25519 (Zlib). Framework in the app, for updates.",
+            (ROOT / ".build" / "artifacts" / "sparkle" / "Sparkle" / "LICENSE").read_text())
 
     # Rust crates inside libyara_x_capi.a, grouped by identical license text.
     groups, missing = {}, []
