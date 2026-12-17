@@ -170,8 +170,12 @@ tracked in public issues labeled `type: security`.
   listed with their reason in `security/audit-ignore.txt`.
 - **Updates** (Sparkle): the app reads the appcast of the latest release and
   installs an update only after asking. Both are signed with an EdDSA key
-  whose public half is in `Info.plist`; the app refuses an unsigned appcast
-  (`SURequireSignedFeed`) and checks the update before unpacking it
+  whose public half is in `Info.plist`. The app never accepts an unsigned
+  appcast (`SURequireSignedFeed` with `SUSignedFeedFailureExpirationInterval`
+  0; the default accepts one after 20 days of failures, and then an update on
+  its code signature alone), the appcast must name this app
+  (`SURequireFeedBundleIdentifier`; the EdDSA key is shared with lesewerk and
+  Fernwerk), and the update is checked before it is unpacked
   (`SUVerifyUpdateBeforeExtraction`). This is the only network access in
   hexwerk, and it lives in `Sparkle.framework`: hexwerk's own code uses no
   networking API (`NoNetworkTests`).
