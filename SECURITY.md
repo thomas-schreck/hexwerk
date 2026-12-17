@@ -189,7 +189,10 @@ tracked in public issues labeled `type: security`.
   `Resources/cli.entitlements`. Builds run on a fixed
   runner (`macos-26`) so the minimum macOS version cannot change silently.
 - **Releases:** only the maintainer can create `v*` tags (repository
-  ruleset). Release artifacts carry build provenance attestations:
+  ruleset). The release job runs in the GitHub environment `release`, which
+  only `v*` tags may use and which the maintainer approves for every run.
+  Release artifacts carry build provenance attestations, also attached to
+  each release as `hexwerk-<version>.intoto.jsonl`:
 
   ```sh
   gh attestation verify hexwerk-<version>.dmg -R thomas-schreck/hexwerk

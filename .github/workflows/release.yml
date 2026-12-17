@@ -16,6 +16,9 @@ jobs:
   release:
     needs: audit
     runs-on: macos-26
+    # Signing, notarization and the tap key only for v* tags the maintainer
+    # approves (Settings → Environments → release).
+    environment: release
     permissions:
       contents: write        # create the release
       id-token: write        # build provenance
