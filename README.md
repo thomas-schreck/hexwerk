@@ -11,8 +11,8 @@ with Kaitai Struct, YARA-X, JavaScript scripting and a full command line tool.
 
 ![hexwerk showing a PNG file with its Kaitai Struct structure tree](docs/screenshot.png)
 
-> **Status:** early, single-maintainer project. See the [open issues](https://github.com/thomas-schreck/hexwerk/issues)
-> for known problems — hexwerk is not yet hardened against all hostile input.
+> **Status:** early, single-maintainer project. What hexwerk does against hostile
+> input, and what it does not yet do, is in [SECURITY.md](SECURITY.md#known-gaps).
 
 ## Features
 
@@ -42,7 +42,7 @@ with Kaitai Struct, YARA-X, JavaScript scripting and a full command line tool.
 - File type detection (libmagic + signatures) and embedded-file search
 - Entropy profile and byte histogram, image view (9 pixel formats)
 - Strings finder (ASCII, UTF-8, UTF-16), regex search
-- 45 checksums and hashes in one pass (CRC family, Adler, Fletcher, FNV, xxHash, Murmur3, MD2/4/5, SHA-1/2/3, BLAKE2/3, RIPEMD-160, SM3, …),
+- 47 checksums and hashes in one pass (CRC family, Adler, Fletcher, FNV, xxHash, Murmur3, MD2/4/5, SHA-1/2/3, BLAKE2/3, RIPEMD-160, SM3, …),
   optionally skipping ranges such as the checksum field itself
 - Binary diff that detects inserted and deleted bytes; take one or all differences over
   from the other file (undoable), the diff follows your edits
