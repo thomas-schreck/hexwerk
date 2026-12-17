@@ -2,4 +2,4 @@
 # (scripts/yara-x-checkout.sh checks it). Update it together with the overrides
 # or the YARA-X version, after reviewing the lockfile diff.
 # Format: <YARA-X version> <sha256>
-1.24.0 c7aaad35001f36dc2343bbbf8add7ef7d1472a81f1f112413b9ded28e55abe27
+1.24.0 76c84a631b099189dd97059d2cb9bb6084f068944ed35767d63616ee27e737c4

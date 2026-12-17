@@ -3,5 +3,5 @@
 # YARA-X release does not lock yet; drop a line once one does.
 # Format: <crate> <version> <reason>
 serde_json 1.0.157 RUSTSEC-2026-0659
-wasmtime 48.0.11 RUSTSEC-2026-0636
+wasmtime 48.0.12 RUSTSEC-2026-0636 GHSA-2fwf-9c8x-wc25 GHSA-pjcp-54pf-p75p GHSA-gcf4-4grr-pjg8
 ecdsa 0.17.1 RUSTSEC-2026-0675
