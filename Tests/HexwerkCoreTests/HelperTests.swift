@@ -13,6 +13,17 @@ import HexwerkScript
 @Suite struct HelperTests {
     let sample = Data((0 ..< 4096).map { UInt8(truncatingIfNeeded: $0 &* 7) })
 
+    /// Request limit for the XPC-path tests. The requests take milliseconds, but
+    /// under parallel `swift test` the CPU-heavy fuzz suites can starve the
+    /// in-process helper past the default 30 s limit plus grace on a loaded CI
+    /// runner (#183). Production limits are unchanged.
+    static let slowRunnerSeconds = 300.0
+    var slowRunnerLimits: ParseLimits {
+        var limits = ParseLimits()
+        limits.maxSeconds = Self.slowRunnerSeconds
+        return limits
+    }
+
     private func document(_ data: Data? = nil) throws -> (Document, URL) {
         let url = try tempFile(data ?? sample)
         return (try Document(url: url), url)
@@ -39,10 +50,11 @@ import HexwerkScript
         defer { try? FileManager.default.removeItem(at: url) }
         try doc.overwrite(at: 5, with: Data("Q".utf8))  // unsaved edit
         let local = KaitaiInterpreter.parse(doc.snapshot(), file: try KsyLoader().load(ksyURL), shouldContinue: { true })
-        let remote = try await HelperClient.inProcess().parse(doc.snapshot(), ksy: ksyURL, libraryRoots: []).get()
+        let remote = try await HelperClient.inProcess().parse(doc.snapshot(), ksy: ksyURL, libraryRoots: [], limits: slowRunnerLimits).get()
         #expect(WireTests.lines(remote) == WireTests.lines(local))
 
-        let missing = try await HelperClient.inProcess().parse(doc.snapshot(), ksy: ksyURL.appendingPathExtension("ksy"), libraryRoots: [])
+        let missing = try await HelperClient.inProcess().parse(
+            doc.snapshot(), ksy: ksyURL.appendingPathExtension("ksy"), libraryRoots: [], limits: slowRunnerLimits)
         #expect(throws: KaitaiError.self) { try missing.get() }
     }
 
@@ -55,7 +67,7 @@ import HexwerkScript
         let base = doc.snapshot()
         let (outcome, map) = try await HelperClient.inProcess().runScript(
             source, name: "t.js", base: base,
-            context: ctx, readOnly: false)
+            context: ctx, readOnly: false, timeout: Self.slowRunnerSeconds)
         let local = Document(editing: base)
         let expected = ScriptRunner.run(source, document: local, context: ctx)
         #expect(outcome.result.output == expected.output && outcome.result.edits == expected.edits)
@@ -65,7 +77,7 @@ import HexwerkScript
 
         let (err, _) = try await HelperClient.inProcess().runScript(
             "hw.write(0, [1])\nfoo(", name: "t.js", base: doc.snapshot(),
-            context: ctx, readOnly: false)
+            context: ctx, readOnly: false, timeout: Self.slowRunnerSeconds)
         #expect(err.result.error != nil && err.edited == nil)
     }
 
