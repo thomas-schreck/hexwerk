@@ -995,7 +995,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
         model.bookmarks = s.bookmarks.filter { $0.start < n }.map {
             DocumentModel.Bookmark(
                 name: $0.name, range: $0.start ..< min(n, max($0.start + 1, $0.end)),
-                color: DocumentModel.bookmarkColors[$0.color % DocumentModel.bookmarkColors.count])
+                color: DocumentModel.bookmarkColors[cyclic: $0.color])
         }
         if let f = s.format, FileManager.default.fileExists(atPath: f.path) {
             model.structure.apply(URL(fileURLWithPath: f.path), title: f.title, snapshot: file.snapshot())

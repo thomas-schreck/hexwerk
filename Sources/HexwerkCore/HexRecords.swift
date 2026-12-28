@@ -107,9 +107,9 @@ public enum HexRecords {
     /// Consecutive records are merged into one segment.
     static func append(_ segs: inout [Segment], _ addr: UInt64, _ data: [UInt8]) {
         guard !data.isEmpty else { return }
-        if var last = segs.last, last.end == addr {
-            last.data.append(contentsOf: data)
-            segs[segs.count - 1] = last
+        if let last = segs.indices.last, segs[last].end == addr {
+            // In place: a copy of the segment per record is quadratic.
+            segs[last].data.append(contentsOf: data)
         } else {
             segs.append(Segment(address: addr, data: Data(data)))
         }

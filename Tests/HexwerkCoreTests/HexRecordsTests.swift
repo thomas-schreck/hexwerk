@@ -33,6 +33,18 @@ import Testing
         #expect(s.startAddress == 0)
     }
 
+    /// Contiguous records grow one segment without copying it each time.
+    /// 4 MiB in 16-byte records: copying would move about 550 GB.
+    @Test(.timeLimit(.minutes(1))) func mergesManyRecordsInLinearTime() {
+        var segs: [HexRecords.Segment] = []
+        let record = [UInt8](repeating: 0xAB, count: 16)
+        let n = 1 << 18
+        for i in 0 ..< n { HexRecords.append(&segs, UInt64(i * 16), record) }
+        #expect(segs.count == 1 && segs[0].data.count == n * 16)
+        HexRecords.append(&segs, UInt64(n * 16 + 1), record)
+        #expect(segs.count == 2)
+    }
+
     @Test func detectsErrors() {
         let badSum = Self.ihex.replacingOccurrences(of: "2146017E17C20001FF5F16002148011928", with: "2146017E17C20001FF5F16002148011929")
         #expect(throws: HexRecords.HexRecordError.self) { try HexRecords.parse(badSum) }

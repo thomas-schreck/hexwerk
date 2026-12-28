@@ -1,5 +1,15 @@
 import Foundation
 
+extension Array {
+    /// Element at `index` modulo the count, also for negative indexes: color
+    /// numbers come from project files, which can hold any value. The array
+    /// must not be empty.
+    public subscript(cyclic index: Int) -> Element {
+        let i = index % count
+        return self[i < 0 ? i + count : i]
+    }
+}
+
 /// A persistent "color every match of this pattern" rule for the hex view
 /// (issue #141). Kept per file in the project and globally in settings.
 public struct HighlightRule: Codable, Sendable, Equatable, Identifiable {

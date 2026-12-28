@@ -643,6 +643,54 @@ import Testing
         #expect(doc.diskChange() == .none)
     }
 
+    /// A large file is normally saved in place. After another program
+    /// replaced it, that would put our changed bytes into the other file and
+    /// lose both versions, so the whole content is written instead.
+    @Test func replacedLargeFileIsWrittenCompletely() throws {
+        let size = Int(Document.inPlaceMinimumSize)
+        var mine = Data(repeating: 0x11, count: size)
+        let url = try tempFile(mine)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let doc = try Document(url: url)
+        try doc.overwrite(at: 5, with: Data([0xAA]))
+        try Data(repeating: 0x22, count: size).write(to: url, options: .atomic)
+        #expect(doc.diskChange() == .replaced)
+        doc.keepAfterReplace()
+
+        #expect(throws: DocumentError.self) { try doc.save(mode: .inPlace) }
+        try doc.save(mode: .automatic)
+        mine[5] = 0xAA
+        #expect(try Data(contentsOf: url) == mine)
+    }
+
+    @Test func deletedLargeFileIsWrittenBack() throws {
+        var mine = Data(repeating: 0x11, count: Int(Document.inPlaceMinimumSize))
+        let url = try tempFile(mine)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let doc = try Document(url: url)
+        try doc.overwrite(at: 5, with: Data([0xAA]))
+        try FileManager.default.removeItem(at: url)
+        doc.keepAfterReplace()
+        try doc.save(mode: .automatic)
+        mine[5] = 0xAA
+        #expect(try Data(contentsOf: url) == mine)
+    }
+
+    /// The file is swapped between `prepareSave` and `write`.
+    @Test func inPlaceSaveRefusesSwappedFile() throws {
+        let url = try tempFile(Data([1, 2, 3]))
+        defer { try? FileManager.default.removeItem(at: url) }
+        let doc = try Document(url: url)
+        try doc.overwrite(at: 0, with: Data([9]))
+        let job = try #require(try doc.prepareSave(mode: .inPlace))
+        let other = Data([5, 5, 5])
+        try other.write(to: url, options: .atomic)
+        #expect(throws: DocumentError.self) { try job.write() }
+        doc.abandonSave()
+        #expect(try Data(contentsOf: url) == other)
+        #expect(doc.isModified)
+    }
+
     @Test func deletedFileCountsAsReplaced() throws {
         let url = try tempFile(Data([1, 2, 3]))
         let doc = try Document(url: url)

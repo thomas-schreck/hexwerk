@@ -392,19 +392,26 @@ public final class Document {
         guard !isReadOnly else { throw DocumentError.readOnly }
         guard isModified else { return nil }
         guard diskChange() != .modified else { throw DocumentError.changedOnDisk }
+        // `keepAfterReplace` lets a save go ahead although another file now
+        // sits at the path. Only the changed ranges are written in place, so
+        // that must never go into any file but the one that was opened.
+        let onDisk = try? DiskStamp(url)
+        let sameFile = onDisk == diskStamp
         let inPlace: Bool
         switch mode {
-        case .automatic: inPlace = original.count >= Self.inPlaceMinimumSize && canSaveInPlace
+        case .automatic: inPlace = sameFile && original.count >= Self.inPlaceMinimumSize && canSaveInPlace
         case .atomic: inPlace = false
         case .inPlace:
             guard count == original.count else { throw DocumentError.lengthChanged }
             // Only new bytes are written, so any original byte that moved
             // (delete here, insert there) would never reach the disk.
             guard originalBytesInPlace else { throw DocumentError.bytesMoved }
+            guard sameFile else { throw DocumentError.changedOnDisk }
             inPlace = true
         }
         isSaving = true
-        return SaveJob(target: url, snapshot: snapshot(), inPlaceRanges: inPlace ? modifiedRanges : nil)
+        return SaveJob(
+            target: url, snapshot: snapshot(), inPlaceRanges: inPlace ? modifiedRanges : nil, inPlaceStamp: diskStamp)
     }
 
     /// Like `prepareSave(mode:)` for Save As.
@@ -412,7 +419,7 @@ public final class Document {
         guard !isSaving else { throw DocumentError.saving }
         guard diskChange() != .modified else { throw DocumentError.changedOnDisk }
         isSaving = true
-        return SaveJob(target: newURL, snapshot: snapshot(), inPlaceRanges: nil)
+        return SaveJob(target: newURL, snapshot: snapshot(), inPlaceRanges: nil, inPlaceStamp: diskStamp)
     }
 
     /// Continues with the file `job` wrote; ends the undo history.
@@ -576,6 +583,8 @@ public struct SaveJob: Sendable {
     let snapshot: Snapshot
     /// Set for an in-place save: only these ranges are written into `target`.
     let inPlaceRanges: [Range<UInt64>]?
+    /// The file the ranges belong to; an in-place save refuses any other.
+    let inPlaceStamp: DiskStamp
 
     /// False for an in-place save, which is not stopped midway.
     public var isCancellable: Bool { inPlaceRanges == nil }
@@ -598,6 +607,10 @@ public struct SaveJob: Sendable {
             let fd = open(target.path, O_WRONLY)
             guard fd >= 0 else { throw DocumentError.write(target.path, errno) }
             defer { close(fd) }
+            // The file may have been swapped since `prepareSave`.
+            var st = stat()
+            guard fstat(fd, &st) == 0 else { throw DocumentError.write(target.path, errno) }
+            guard DiskStamp(st) == inPlaceStamp else { throw DocumentError.changedOnDisk }
             var done: UInt64 = 0
             for r in ranges {
                 var pos = r.lowerBound

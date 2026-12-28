@@ -105,7 +105,7 @@ final class HighlightRulesModel: ObservableObject {
         // Blocks finishing one by one must not restart the run still busy with the rest.
         if !Set(missing).isSubset(of: pending) { schedule(missing) }
         return cache.hits(in: window, blocks: blocks).map {
-            ($0.range, Self.palette[$0.color % Self.palette.count].withAlphaComponent(0.3))
+            ($0.range, Self.palette[cyclic: $0.color].withAlphaComponent(0.3))
         }
     }
 

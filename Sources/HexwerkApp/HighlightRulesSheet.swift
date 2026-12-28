@@ -104,7 +104,7 @@ private struct RuleRow: View {
 
     /// Menus show images, not SwiftUI shapes, so the swatch is drawn.
     static func swatch(_ i: Int) -> NSImage {
-        let color = HighlightRulesModel.palette[i % HighlightRulesModel.palette.count]
+        let color = HighlightRulesModel.palette[cyclic: i]
         let img = NSImage(size: NSSize(width: 14, height: 14), flipped: false) { r in
             color.setFill()
             NSBezierPath(ovalIn: r.insetBy(dx: 1, dy: 1)).fill()
