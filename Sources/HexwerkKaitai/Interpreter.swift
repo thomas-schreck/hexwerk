@@ -1174,6 +1174,7 @@ public final class KaitaiInterpreter {
 
     /// Everything parsed is shown; on top of that at most `maxNodes` more.
     private var displayFull: Bool { displayNodes - nodes > limits.maxNodes }
+    private var displayFullMessage: String { L("More than %@ nodes, aborted", "\(limits.maxNodes)") }
 
     private func node(name: String, value: KValue, info: FieldInfo?, typeName: String, id: inout Int) -> ParseNode {
         id += 1
@@ -1184,7 +1185,7 @@ public final class KaitaiInterpreter {
         guard !displayFull else {
             return ParseNode(
                 id: myID, name: name, typeName: typeName, value: nil, range: range,
-                children: [], error: L("More than %@ nodes, aborted", "\(limits.maxNodes)"), number: nil)
+                children: [], error: displayFullMessage, number: nil)
         }
         switch value {
         case .obj(let o):
@@ -1213,8 +1214,10 @@ public final class KaitaiInterpreter {
                 } else if let e = o.instanceErrors[a.id] {
                     id += 1
                     displayNodes += 1
+                    // This node can be the first over the limit, too.
+                    let message = displayFull ? displayFullMessage : e.description
                     children.append(
-                        ParseNode(id: id, name: a.id, typeName: "", value: nil, range: nil, children: [], error: e.description, number: nil)
+                        ParseNode(id: id, name: a.id, typeName: "", value: nil, range: nil, children: [], error: message, number: nil)
                     )
                 }
             }
