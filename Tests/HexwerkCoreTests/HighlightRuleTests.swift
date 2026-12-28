@@ -19,6 +19,16 @@ import Testing
         return cache.hits(in: w, blocks: blocks)
     }
 
+    /// Project files may hold any color number; it must not trap.
+    @Test func colorNumbersWrapAround() throws {
+        let palette = ["a", "b", "c"]
+        #expect([0, 1, 2, 3].map { palette[cyclic: $0] } == ["a", "b", "c", "a"])
+        #expect([-1, -3, -4].map { palette[cyclic: $0] } == ["c", "a", "c"])
+        #expect(palette.contains(palette[cyclic: .min]) && palette.contains(palette[cyclic: .max]))
+        let json = Data(#"{"kind":"hex","pattern":"00","color":-1}"#.utf8)
+        #expect(palette[cyclic: try JSONDecoder().decode(HighlightRule.self, from: json).color] == "c")
+    }
+
     @Test func validity() {
         #expect(HighlightRule(kind: .hex, pattern: "4D 5A ?? 00").isValid)
         #expect(!HighlightRule(kind: .hex, pattern: "4D 5").isValid)
