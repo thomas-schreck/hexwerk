@@ -245,12 +245,13 @@ import HexwerkYARA
         let (snap, url) = try snapshot(Self.png)
         defer { try? FileManager.default.removeItem(at: url) }
         let client = HelperClient.inProcess()
-        let t = try await client.detectType(snap, database: URL(fileURLWithPath: db))
+        let limit = HelperTests.slowRunnerSeconds
+        let t = try await client.detectType(snap, database: URL(fileURLWithPath: db), timeout: limit)
         let local = try Self.localMagic()
         #expect(t.description == local.describe(Magic.sample(snap)) && t.mime == local.mime(Magic.sample(snap)))
         #expect(t.description?.hasPrefix("PNG image data") == true)
         // A second request reuses the database the helper loaded.
-        #expect(try await client.detectType(snap, database: URL(fileURLWithPath: db)) == t)
+        #expect(try await client.detectType(snap, database: URL(fileURLWithPath: db), timeout: limit) == t)
         #expect(try await client.detectType(snap, database: nil) == TypeOutcome(description: nil, mime: nil))
     }
 
