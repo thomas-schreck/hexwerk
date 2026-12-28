@@ -25,16 +25,8 @@ jobs:
       attestations: write
     timeout-minutes: 60
     env:
-      # Deploy key with write access to thomas-schreck/homebrew-tap; without
-      # it the tap update is skipped.
-      TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}
-      # EdDSA key that signs the update and the appcast (Sparkle); the app
-      # carries its public half (SUPublicEDKey).
-      SPARKLE_ED_KEY: ${{ secrets.SPARKLE_ED_KEY }}
-      # Developer ID signing and notarization (App Store Connect API key).
+      # Developer ID signing. Secrets are not set here: each step gets only its own.
       SIGN_ID: "Developer ID Application: Thomas Schreck (BZ2FAUGS9B)"
-      NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
-      NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,6 +52,8 @@ jobs:
           DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
           DEVELOPER_ID_P12_PASSWORD: ${{ secrets.DEVELOPER_ID_P12_PASSWORD }}
           NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
         run: |
           for v in DEVELOPER_ID_P12 DEVELOPER_ID_P12_PASSWORD NOTARY_KEY NOTARY_KEY_ID NOTARY_ISSUER_ID; do
             [ -n "${!v}" ] || { echo "$v missing" >&2; exit 1; }
@@ -80,10 +74,17 @@ jobs:
 
       # Signed with the Developer ID, app, CLI and DMG notarized.
       - name: Build artifacts
+        env:
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
         run: make dist VERSION="${GITHUB_REF_NAME#v}" BUILD="${{ github.run_number }}" SIGN_ID="$SIGN_ID"
 
       # Sparkle appcast for this release (releases/latest/download/appcast.xml).
       - name: Appcast
+        env:
+          # EdDSA key that signs the update and the appcast (Sparkle); the app
+          # carries its public half (SUPublicEDKey).
+          SPARKLE_ED_KEY: ${{ secrets.SPARKLE_ED_KEY }}
         run: |
           [ -n "$SPARKLE_ED_KEY" ] || { echo "SPARKLE_ED_KEY missing" >&2; exit 1; }
           v="${GITHUB_REF_NAME#v}"
@@ -160,8 +161,12 @@ jobs:
             "dist/hexwerk-$v.spdx.json" "dist/hexwerk-$v.intoto.jsonl" dist/SHA256SUMS dist/appcast.xml
 
       - name: Update Homebrew tap
-        if: env.TAP_DEPLOY_KEY != ''
+        env:
+          # Deploy key with write access to thomas-schreck/homebrew-tap; without
+          # it the tap update is skipped.
+          TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}
         run: |
+          [ -n "$TAP_DEPLOY_KEY" ] || { echo "TAP_DEPLOY_KEY missing, tap not updated"; exit 0; }
           v="${GITHUB_REF_NAME#v}"
           key="$RUNNER_TEMP/tap_key"
           printf '%s\n' "$TAP_DEPLOY_KEY" > "$key"
