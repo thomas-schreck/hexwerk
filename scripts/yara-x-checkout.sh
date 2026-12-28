@@ -5,12 +5,21 @@
 # same crates. The patched Cargo.lock must match the hash recorded in
 # security/yara-x-cargo-lock.sha256: crates.io resolves `cargo update` at run
 # time, and the hash makes sure every run gets exactly the reviewed lockfile.
+# The tag must be the commit recorded in security/yara-x-commit.
 #   scripts/yara-x-checkout.sh <dir>
 set -eu
 dir=$1
 root=$(cd "$(dirname "$0")/.." && pwd)
 version=$(sed -n 's/^## YARA-X \([0-9][0-9.]*\)$/\1/p' "$root/THIRD_PARTY_NOTICES.md" | head -n 1)
 git -c advice.detachedHead=false clone --quiet --depth 1 --branch "v$version" https://github.com/VirusTotal/yara-x.git "$dir"
+expected=$(sed -n "s/^$version \([0-9a-f]\{40\}\)\$/\1/p" "$root/security/yara-x-commit")
+actual=$(git -C "$dir" rev-parse HEAD)
+if [ "$actual" != "$expected" ]; then
+    echo "error: the tag v$version of YARA-X is commit $actual," >&2
+    echo "but security/yara-x-commit expects '${expected:-nothing}'." >&2
+    echo "After a version update, compare it with the release and record the line: $version $actual" >&2
+    exit 1
+fi
 lock="$dir/Cargo.lock"
 grep -v '^#' "$root/security/crate-overrides.txt" | while read -r crate want _; do
     [ -n "$crate" ] || continue

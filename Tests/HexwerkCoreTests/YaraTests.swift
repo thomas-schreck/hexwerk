@@ -82,6 +82,17 @@ import HexwerkCore
         #expect(r.status == 2)
     }
 
+    /// Rule text ends up in the output: no control or bidi characters there.
+    @Test func jsonOutputIsEscaped() throws {
+        let note = "a\u{9B}2J\u{202E}b"
+        let r = try cli(rules: "rule r { meta: note = \"\(note)\" condition: true }", data: Self.sample, extra: ["--json"])
+        #expect(r.status == 0)
+        let out = String(decoding: r.stdout, as: UTF8.self)
+        #expect(!out.unicodeScalars.contains { TerminalText.isUnsafe($0) && $0 != "\n" })
+        let hits = try JSONDecoder().decode([YaraRuleMatch].self, from: r.stdout)
+        #expect(hits.first?.metadata == [YaraMeta(key: "note", value: note)])
+    }
+
     // Snapshots hand the scanner the edited content.
     @Test func zeroCopyAndMaterializedAgree() throws {
         let url = try tempFile(Self.sample)

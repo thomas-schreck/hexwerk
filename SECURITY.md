@@ -157,7 +157,10 @@ tracked in public issues labeled `type: security`.
 - **Statically linked code:** CI and release builds compile YARA-X from
   source at exactly the version in `THIRD_PARTY_NOTICES.md`
   (`scripts/build-yara-x.sh`), independent of the Homebrew bottle on the
-  runner; `scripts/check-dependency-versions.sh` refuses a mismatch.
+  runner; `scripts/check-dependency-versions.sh` refuses a mismatch. The
+  release tag must still be the commit in `security/yara-x-commit`, and the
+  build and audit tools (`cargo-c`, `cargo-audit`) are installed at fixed
+  versions. Dependabot does not cover these; they are updated by hand.
 - **Crate overrides:** when a YARA-X release still locks a crate with a known
   vulnerability, `security/crate-overrides.txt` raises it to the fixed
   version (`scripts/yara-x-checkout.sh`, used by the build, the audit, the

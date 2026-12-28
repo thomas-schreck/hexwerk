@@ -55,4 +55,50 @@ import Testing
             #expect(!out.unicodeScalars.contains { TerminalText.isUnsafe($0) && $0 != "\n" })
         }
     }
+
+    /// Error messages quote scripts, .ksy files and rules (stderr).
+    @Test func cliErrorsAreEscaped() throws {
+        let file = try tempFile(Data([1, 2, 3]))
+        let ksy = try tempFile(Data("meta: {id: t}\nseq:\n  - {id: a, size: 1, process: \"\\e[2J\"}\n".utf8))
+        let rules = try tempFile(Data("rule r { condition: \u{1B}[2J\u{202E} }\n".utf8))
+        defer { for u in [file, ksy, rules] { try? FileManager.default.removeItem(at: u) } }
+        let cases: [([String], Int32, String)] = [
+            (["parse", "--ksy", ksy.path, file.path], 2, "\\x1B[2J"),
+            (["script", "-e", "throw '\\x1b]0;pwned\\x07'", file.path], 2, "\\x1B]0;pwned\\x07"),
+            (["yara", rules.path, file.path], 2, ""),
+        ]
+        for (args, status, quoted) in cases {
+            let (s, err) = try runForErrors(args)
+            #expect(s == status, "\(args)")
+            #expect(err.contains(quoted) || quoted.isEmpty, "\(err)")
+            #expect(!err.unicodeScalars.contains { TerminalText.isUnsafe($0) && $0 != "\n" && $0 != "\t" }, "\(args)")
+        }
+    }
+
+    /// Everything on stderr goes through `printError`, which escapes.
+    @Test func cliWritesErrorsInOnePlace() throws {
+        let dir = LocalizationTests.sources.appendingPathComponent("hexwerk")
+        var writers: [String] = []
+        for f in try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
+            let text = try String(contentsOf: f, encoding: .utf8)
+            let n = text.components(separatedBy: "FileHandle.standardError").count - 1
+            if n > 0 { writers.append("\(f.lastPathComponent): \(n)") }
+        }
+        #expect(writers == ["Hexwerk.swift: 1"])
+    }
+
+    private func runForErrors(_ args: [String]) throws -> (Int32, String) {
+        try #require(FileManager.default.isExecutableFile(atPath: CLITests.exe.path))
+        let p = Process()
+        p.executableURL = CLITests.exe
+        p.arguments = args
+        p.environment = ProcessInfo.processInfo.environment.merging(["HEXWERK_LANG": "en"]) { $1 }
+        let err = Pipe()
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = err
+        try p.run()
+        let text = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        p.waitUntilExit()
+        return (p.terminationStatus, text)
+    }
 }

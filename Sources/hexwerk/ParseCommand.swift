@@ -35,8 +35,7 @@ struct Parse: ParsableCommand {
             url = URL(fileURLWithPath: ksy)
         } else {
             guard let hit = FormatCatalog(root: formatLibrary).url(forID: format!) else {
-                FileHandle.standardError.write(
-                    Data(("hexwerk: " + L("Format %@ not in %@ (make formats)", format!, formatLibrary.path) + "\n").utf8))
+                printError(L("Format %@ not in %@ (make formats)", format!, formatLibrary.path))
                 throw ExitCode(1)
             }
             url = hit
@@ -47,7 +46,7 @@ struct Parse: ParsableCommand {
         let result: ParseResult
         switch try sandboxed({ try $0.parse(try? opened.get(), ksy: url, libraryRoots: [formatLibrary]) }) {
         case .loadError(let e):
-            FileHandle.standardError.write(Data("hexwerk: \(e)\n".utf8))
+            printError("\(e)")
             throw ExitCode(2)
         case .loaded:
             _ = try openSnapshot(file)  // reports the error and exits
@@ -60,7 +59,7 @@ struct Parse: ParsableCommand {
             printTree(result.root, indent: 0, depth: depth)
         }
         if let e = result.error {
-            FileHandle.standardError.write(Data(("hexwerk: " + L("Parse error: %@", TerminalText.escape("\(e)")) + "\n").utf8))
+            printError(L("Parse error: %@", TerminalText.escape("\(e)")))
             throw ExitCode(2)
         }
     }

@@ -6,8 +6,7 @@ import HexwerkCore
 func resolveRange(_ snap: Snapshot, _ offset: Number?, _ length: Number?) throws -> Range<UInt64> {
     let start = offset?.value ?? 0
     guard start <= snap.count else {
-        FileHandle.standardError.write(
-            Data(("hexwerk: " + L("Offset %llu is past the end of the file (%llu)", start, snap.count) + "\n").utf8))
+        printError(L("Offset %llu is past the end of the file (%llu)", start, snap.count))
         throw ExitCode(1)
     }
     // Clamp the length before adding: start + length can exceed UInt64.max.
@@ -80,7 +79,7 @@ struct Export: ParsableCommand {
             }
         if let output {
             do { try out.write(to: URL(fileURLWithPath: output), options: .atomic) } catch {
-                FileHandle.standardError.write(Data("hexwerk: \(output): \(error.localizedDescription)\n".utf8))
+                printError("\(output): \(error.localizedDescription)")
                 throw ExitCode(1)
             }
         } else {

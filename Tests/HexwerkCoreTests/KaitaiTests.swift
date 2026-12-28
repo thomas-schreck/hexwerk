@@ -21,14 +21,14 @@ func parse(url: URL, ksy: String) throws -> ParseResult {
 }
 
 /// Inline .ksy for small language tests.
-func parse(_ data: Data, yaml: String) throws -> ParseResult {
+func parse(_ data: Data, yaml: String, limits: ParseLimits = ParseLimits()) throws -> ParseResult {
     let ksy = FileManager.default.temporaryDirectory.appendingPathComponent("hexwerk-\(UUID().uuidString).ksy")
     try yaml.write(to: ksy, atomically: true, encoding: .utf8)
     defer { try? FileManager.default.removeItem(at: ksy) }
     let url = try tempFile(data)
     defer { try? FileManager.default.removeItem(at: url) }
     let schema = try KsyLoader().load(ksy)
-    return KaitaiInterpreter.parse(try Document(url: url, readOnly: true).snapshot(), file: schema)
+    return KaitaiInterpreter.parse(try Document(url: url, readOnly: true).snapshot(), file: schema, limits: limits)
 }
 
 extension ParseNode {
@@ -764,6 +764,76 @@ func run(_ tool: String, _ args: [String], cwd: URL) throws {
         let r = await task.value
         #expect(r.error?.message == L("Cancelled"))
         #expect(Date().timeIntervalSince(start) < 10)
+    }
+
+    /// `n` zero bytes as a zlib stream: raw deflate between header and Adler-32.
+    private func zlibZeros(_ n: Int) throws -> Data {
+        let deflated = try (Data(count: n) as NSData).compressed(using: .zlib) as Data
+        return Data([0x78, 0x9C]) + deflated + Data(be(UInt32(n % 65521) << 16 | 1))
+    }
+
+    /// Many small zlib blocks add up: their results stay in memory until the
+    /// parse ends, so they share one budget.
+    @Test func inflatedBytesHaveATotalBudget() throws {
+        let block = try zlibZeros(1 << 20)
+        let yaml = """
+            meta: {id: t}
+            seq:
+              - {id: items, type: item, repeat: eos}
+            types:
+              item:
+                seq:
+                  - {id: d, size: \(block.count), process: zlib}
+            """
+        let data = block + block + block + block
+        #expect(try parse(data, yaml: yaml).error == nil)
+
+        var limits = ParseLimits()
+        limits.maxInflatedTotal = 3 << 20
+        let r = try parse(data, yaml: yaml, limits: limits)
+        #expect(r.error?.message == L("zlib: more than %ld bytes of decompressed data", 3 << 20))
+        #expect(r.root.at("items.[2].d") != nil)
+        #expect(r.root.at("items.[3].d") == nil)
+
+        limits.maxInflated = 1 << 19
+        let single = try parse(data, yaml: yaml, limits: limits)
+        #expect(single.error?.message == L("zlib: more than %ld bytes of decompressed data", 1 << 19))
+    }
+
+    /// Decompressing checks the deadline itself: a few blocks make too few
+    /// nodes for the check every 1024 nodes.
+    @Test func inflateObeysTheDeadline() throws {
+        let block = try zlibZeros(1 << 20)
+        var limits = ParseLimits()
+        limits.maxSeconds = 0
+        let r = try parse(
+            block, yaml: "meta: {id: t}\nseq:\n  - {id: d, size-eos: true, process: zlib}\n", limits: limits)
+        #expect(r.error?.message == L("Time limit of %ld s exceeded", 0))
+    }
+
+    /// Arrays shown again by value instances multiply without any object:
+    /// the display limit counts every node, but never hides what was parsed.
+    @Test func displayLimitCountsArrayElements() throws {
+        var limits = ParseLimits()
+        limits.maxNodes = 1000
+        let r = try parse(
+            Data(count: 500),
+            yaml: """
+                meta: {id: t}
+                seq:
+                  - {id: items, type: u1, repeat: eos}
+                instances:
+                  a: {value: items}
+                  b: {value: items}
+                  c: {value: items}
+                  d: {value: items}
+                """, limits: limits)
+        func all(_ n: ParseNode) -> [ParseNode] { [n] + n.children.flatMap(all) }
+        let nodes = all(r.root)
+        #expect(r.error == nil)
+        #expect(nodes.count <= 1501)  // 500 parsed, 1000 more, the message
+        #expect(nodes.contains { $0.error == L("More than %@ nodes, aborted", "1000") })
+        #expect(r.root.at("items")?.children.count == 500)
     }
 
     @Test func nodeLimit() throws {

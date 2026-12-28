@@ -47,9 +47,16 @@ struct Number: ExpressibleByArgument {
     }
 }
 
+/// Every message on stderr goes through here. Messages can quote rule files,
+/// scripts, .ksy files, file names or bytes of the file, so control and bidi
+/// characters are escaped; reports keep their line breaks.
+func printError(_ message: String, prefix: String = "hexwerk: ") {
+    FileHandle.standardError.write(Data((prefix + TerminalText.escape(message, keepingLayout: true) + "\n").utf8))
+}
+
 func openSource(_ path: String) throws -> ByteSource {
     do { return try ByteSource(url: URL(fileURLWithPath: path)) } catch {
-        FileHandle.standardError.write(Data("hexwerk: \(error)\n".utf8))
+        printError("\(error)")
         throw ExitCode(1)
     }
 }
@@ -57,7 +64,7 @@ func openSource(_ path: String) throws -> ByteSource {
 /// `failure`: exit status when the file cannot be opened.
 func openSnapshot(_ path: String, failure: Int32 = 1) throws -> Snapshot {
     do { return try Document(url: URL(fileURLWithPath: path), readOnly: true).snapshot() } catch {
-        FileHandle.standardError.write(Data("hexwerk: \(error)\n".utf8))
+        printError("\(error)")
         throw ExitCode(failure)
     }
 }
@@ -67,7 +74,7 @@ func openSnapshot(_ path: String, failure: Int32 = 1) throws -> Snapshot {
 /// killed at its time limit with `timeoutStatus`.
 func sandboxed<T>(timeoutStatus: Int32 = 1, _ work: (SandboxedChild) throws -> T) throws -> T {
     do { return try work(SandboxedChild()) } catch {
-        FileHandle.standardError.write(Data("hexwerk: \(error)\n".utf8))
+        printError("\(error)")
         if case SandboxedChildError.timedOut = error { throw ExitCode(timeoutStatus) }
         throw ExitCode(1)
     }
@@ -95,15 +102,13 @@ struct Dump: ParsableCommand {
         let src = try openSource(file)
         let start = offset.value
         guard start <= src.count else {
-            FileHandle.standardError.write(
-                Data(("hexwerk: " + L("Offset %llu is past the end of the file (%llu)", start, src.count) + "\n").utf8))
+            printError(L("Offset %llu is past the end of the file (%llu)", start, src.count))
             throw ExitCode(1)
         }
         let addresses = AddressMap(base: base?.value ?? 0)
         guard AddressMap.isValid(base: addresses.base, count: src.count) else {
             let base = "0x" + String(addresses.base, radix: 16)
-            FileHandle.standardError.write(
-                Data(("hexwerk: " + L("Base address %@ is too large for a file of %llu bytes", base, src.count) + "\n").utf8))
+            printError(L("Base address %@ is too large for a file of %llu bytes", base, src.count))
             throw ExitCode(1)
         }
         // Clamp the length before adding: start + length can exceed UInt64.max.
@@ -133,8 +138,7 @@ struct Inspect: ParsableCommand {
     func run() throws {
         let src = try openSource(file)
         guard offset.value < src.count else {
-            FileHandle.standardError.write(
-                Data(("hexwerk: " + L("Offset %llu is past the end of the file (%llu)", offset.value, src.count) + "\n").utf8))
+            printError(L("Offset %llu is past the end of the file (%llu)", offset.value, src.count))
             throw ExitCode(1)
         }
         let values = Inspector.values(

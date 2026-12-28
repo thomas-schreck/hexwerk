@@ -6,8 +6,9 @@ Usage: scripts/third-party-notices.py <yara-x source checkout> [output]
 The YARA-X checkout must match what is linked: the library version with
 security/crate-overrides.txt applied (`scripts/yara-x-checkout.sh <dir>` for
 the current notices version). After a YARA-X update, edit the version line of
-THIRD_PARTY_NOTICES.md first; yara-x-checkout.sh then reports the new
-Cargo.lock hash for security/yara-x-cargo-lock.sha256.
+THIRD_PARTY_NOTICES.md first; yara-x-checkout.sh then reports the new commit
+for security/yara-x-commit and the new Cargo.lock hash for
+security/yara-x-cargo-lock.sha256.
 `cargo metadata` resolves the crates of `capi/` for aarch64-apple-darwin and
 downloads their sources into ~/.cargo/registry; no crate code is executed.
 License texts are taken from each crate's own LICENSE/COPYING/NOTICE files

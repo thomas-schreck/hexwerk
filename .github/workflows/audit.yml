@@ -16,6 +16,7 @@ on:
       - security/audit-ignore.txt
       - security/crate-overrides.txt
       - security/yara-x-cargo-lock.sha256
+      - security/yara-x-commit
       - scripts/yara-x-checkout.sh
 
 permissions:
@@ -34,7 +35,7 @@ jobs:
         run: scripts/yara-x-checkout.sh "$RUNNER_TEMP/yara-x"
 
       - name: Install cargo-audit
-        run: cargo install cargo-audit --locked --quiet
+        run: cargo install cargo-audit --version 0.23.0 --locked --quiet
 
       - name: Audit the crates linked into hexwerk
         run: scripts/audit-yara-x.py "$RUNNER_TEMP/yara-x"

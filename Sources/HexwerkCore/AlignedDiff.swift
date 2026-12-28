@@ -24,6 +24,11 @@ public enum AlignedDiff {
     public static let maxSize: UInt64 = 256 << 20
     /// Gaps up to this size (each side) are solved exactly.
     static let exactGap = 2048
+    /// Table cells all exact gaps of one comparison may compute together (a
+    /// few seconds). Two crafted files can have a gap of `exactGap` between
+    /// any two anchors; once the budget is spent, further gaps are reported
+    /// as one replacement each: coarser, but still correct.
+    static let maxCells = 1 << 30
     static let k = 32  // anchor length in bytes
     static let sampleMask: UInt64 = 31  // ~1 sample per 32 positions
 
@@ -54,13 +59,18 @@ public enum AlignedDiff {
     }
 
     public static func diff(_ x: [UInt8], _ y: [UInt8]) -> [DiffOp] {
+        diff(x, y, maxCells: maxCells)
+    }
+
+    static func diff(_ x: [UInt8], _ y: [UInt8], maxCells: Int) -> [DiffOp] {
+        var cells = maxCells
         var out: [DiffOp] = []
         var blocks = matchingBlocks(x, y)
         // Sentinel block at the end so the trailing gap is handled too.
         blocks.append((x.count, y.count, 0))
         var ai = 0, bi = 0
         for (aStart, bStart, len) in blocks {
-            gap(x, y, ai ..< aStart, bi ..< bStart, into: &out)
+            gap(x, y, ai ..< aStart, bi ..< bStart, cells: &cells, into: &out)
             ai = aStart + len
             bi = bStart + len
         }
@@ -156,7 +166,10 @@ public enum AlignedDiff {
 
     // MARK: Gaps
 
-    static func gap(_ x: [UInt8], _ y: [UInt8], _ ra: Range<Int>, _ rb: Range<Int>, into out: inout [DiffOp]) {
+    /// `cells`: what is left of the budget for exact gaps.
+    static func gap(
+        _ x: [UInt8], _ y: [UInt8], _ ra: Range<Int>, _ rb: Range<Int>, cells: inout Int, into out: inout [DiffOp]
+    ) {
         func op(_ kind: DiffOp.Kind, _ a: Range<Int>, _ b: Range<Int>) {
             out.append(DiffOp(kind, a: UInt64(a.lowerBound) ..< UInt64(a.upperBound), b: UInt64(b.lowerBound) ..< UInt64(b.upperBound)))
         }
@@ -177,7 +190,8 @@ public enum AlignedDiff {
             }
             return
         }
-        if ra.count <= exactGap && rb.count <= exactGap {
+        if ra.count <= exactGap && rb.count <= exactGap && ra.count * rb.count <= cells {
+            cells -= ra.count * rb.count
             lcs(x, y, ra, rb, into: &out)
         } else {
             op(.replace, ra, rb)

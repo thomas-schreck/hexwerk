@@ -42,26 +42,27 @@ struct Yara: ParsableCommand {
         case .failed(let m, let w): (hits, warnings, failure) = ([], w, (m, 1))
         case .timedOut(let m, let w): (hits, warnings, failure) = ([], w, (m, 3))
         }
-        for w in warnings { FileHandle.standardError.write(Data((L("Warning: %@", "\(w)") + "\n").utf8)) }
+        for w in warnings { printError(L("Warning: %@", "\(w)"), prefix: "") }
 
         let snap = try opened ?? openSnapshot(file)
         guard target != nil else {
-            FileHandle.standardError.write(Data(("hexwerk: " + L("Offset is past the end of the file") + "\n").utf8))
+            printError(L("Offset is past the end of the file"))
             throw ExitCode(1)
         }
         if let failure {
-            FileHandle.standardError.write(Data("hexwerk: \(failure.message)\n".utf8))
+            printError(failure.message)
             throw ExitCode(failure.status)
         }
 
         if json {
             let enc = JSONEncoder()
             enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-            print(String(decoding: try enc.encode(hits), as: UTF8.self))
+            print(TerminalText.escapeJSON(String(decoding: try enc.encode(hits), as: UTF8.self)))
             return
         }
         for h in hits {
-            print(h.tags.isEmpty ? "\(h.rule) \(file)" : "\(h.rule) [\(h.tags.joined(separator: ","))] \(file)")
+            let tags = h.tags.isEmpty ? "" : " [\(h.tags.joined(separator: ","))]"
+            print(TerminalText.escape("\(h.rule)\(tags) \(file)"))
             guard showMatches else { continue }
             for m in h.matches {
                 let bytes = snap.read(m.offset ..< m.offset + min(m.length, 64))
@@ -71,14 +72,14 @@ struct Yara: ParsableCommand {
     }
 
     private func reportCompileErrors(_ diagnostics: [YaraDiagnostic]) {
-        for d in diagnostics { FileHandle.standardError.write(Data("\(d.report.isEmpty ? d.description : d.report)\n".utf8)) }
+        for d in diagnostics { printError(d.report.isEmpty ? d.description : d.report, prefix: "") }
     }
 
     private func ruleFiles() throws -> [URL] {
         let url = URL(fileURLWithPath: rules)
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) else {
-            FileHandle.standardError.write(Data(("hexwerk: " + L("%@: not found", rules) + "\n").utf8))
+            printError(L("%@: not found", rules))
             throw ExitCode(1)
         }
         guard isDir.boolValue else { return [url] }
@@ -86,7 +87,7 @@ struct Yara: ParsableCommand {
             .filter { ["yar", "yara"].contains($0.pathExtension.lowercased()) }
             .sorted { $0.path < $1.path }
         guard !found.isEmpty else {
-            FileHandle.standardError.write(Data(("hexwerk: " + L("no .yar/.yara files in %@", rules) + "\n").utf8))
+            printError(L("no .yar/.yara files in %@", rules))
             throw ExitCode(1)
         }
         return found
