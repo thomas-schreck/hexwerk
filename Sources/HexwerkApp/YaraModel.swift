@@ -17,11 +17,14 @@ final class YaraModel: ObservableObject {
         var title: String { self == .file ? L("Entire File") : L("Selection") }
     }
 
-    /// Rule files and folders, shared by all windows and kept across launches.
-    @Published var ruleFiles: [URL] = (Settings.shared.stringArray(forKey: "yaraRules") ?? [])
-        .map { URL(fileURLWithPath: $0) }
-    {
-        didSet { Settings.shared.set(ruleFiles.map(\.path), forKey: "yaraRules") }
+    /// Rule files and folders of this window; starts with the saved list.
+    @Published private var ruleList = RuleFileList(saved: YaraModel.savedRules)
+    var ruleFiles: [URL] { ruleList.files }
+
+    /// Rules the user added in any window, kept across launches.
+    private static var savedRules: [String] {
+        get { Settings.shared.stringArray(forKey: "yaraRules") ?? [] }
+        set { Settings.shared.set(newValue, forKey: "yaraRules") }
     }
     @Published var timeout: Int = Settings.shared.object(forKey: "yaraTimeout") as? Int ?? YaraX.defaultTimeout {
         didSet { Settings.shared.set(timeout, forKey: "yaraTimeout") }
@@ -64,10 +67,15 @@ final class YaraModel: ObservableObject {
     // MARK: Rules
 
     func addRules(_ urls: [URL]) {
-        for u in urls where !ruleFiles.contains(u) { ruleFiles.append(u) }
+        Self.savedRules = ruleList.add(urls, saved: Self.savedRules)
     }
 
-    func removeRules(_ url: URL) { ruleFiles.removeAll { $0 == url } }
+    func removeRules(_ url: URL) {
+        Self.savedRules = ruleList.remove(url, saved: Self.savedRules)
+    }
+
+    /// Rules named by a project file: for this window only, not saved.
+    func useProjectRules(_ urls: [URL]) { ruleList.useProject(urls) }
 
     /// Files to compile: folders contribute all .yar/.yara inside.
     private static func expand(_ urls: [URL]) -> [URL] {

@@ -44,6 +44,7 @@ extension L10n {
         "Size %@ exceeds the end of the stream (%@ left)": "Größe %@ überschreitet das Stream-Ende (%@ übrig)",
         "zlib: initialization failed": "zlib: Initialisierung fehlgeschlagen",
         "zlib: corrupt data (status %@)": "zlib: Daten fehlerhaft (Status %@)",
+        "zlib: more than %ld bytes of decompressed data": "zlib: mehr als %ld Byte entpackte Daten",
 
         // Interpreter
         "Nesting deeper than %@": "Verschachtelung tiefer als %@",

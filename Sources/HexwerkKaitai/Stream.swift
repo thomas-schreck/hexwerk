@@ -209,7 +209,9 @@ final class KStream {
 }
 
 enum Process {
-    static func zlibInflate(_ input: [UInt8]) throws -> [UInt8] {
+    /// nil if the result is larger than `limit` bytes. `check` runs between
+    /// blocks, so that deadline and cancel apply to decompression bombs.
+    static func zlibInflate(_ input: [UInt8], limit: Int, check: () throws -> Void = {}) throws -> [UInt8]? {
         var stream = z_stream()
         guard inflateInit_(&stream, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else {
             throw KaitaiError(L("zlib: initialization failed"))
@@ -218,23 +220,26 @@ enum Process {
         var out: [UInt8] = []
         var chunk = [UInt8](repeating: 0, count: 64 * 1024)
         var input = input
-        let status: Int32 = input.withUnsafeMutableBufferPointer { inBuf in
+        var tooLarge = false
+        let status: Int32 = try input.withUnsafeMutableBufferPointer { inBuf in
             stream.next_in = inBuf.baseAddress
             stream.avail_in = uInt(inBuf.count)
             var r: Int32 = Z_OK
             repeat {
+                try check()
                 r = chunk.withUnsafeMutableBufferPointer { outBuf in
                     stream.next_out = outBuf.baseAddress
                     stream.avail_out = uInt(outBuf.count)
                     return inflate(&stream, Z_NO_FLUSH)
                 }
                 let produced = chunk.count - Int(stream.avail_out)
+                tooLarge = produced > limit - out.count
+                if tooLarge { return r }
                 out += chunk[0 ..< produced]
-                // Decompression bombs: stop at 256 MiB.
-                if out.count > 256 << 20 { return Z_MEM_ERROR }
             } while r == Z_OK
             return r
         }
+        if tooLarge { return nil }
         guard status == Z_STREAM_END else { throw KaitaiError(L("zlib: corrupt data (status %@)", "\(status)")) }
         return out
     }

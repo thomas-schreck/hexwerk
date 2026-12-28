@@ -16,7 +16,8 @@ stamp="$prefix/share/hexwerk/yara-x-cargo-lock.sha256"
 if [ ! -f "$prefix/lib/libyara_x_capi.a" ] || [ "$(cat "$stamp" 2>/dev/null)" != "$want" ]; then
     src=$(mktemp -d)
     scripts/yara-x-checkout.sh "$src/yara-x"
-    command -v cargo-cinstall >/dev/null || cargo install cargo-c --locked --quiet
+    # Does nothing if this version is already installed.
+    cargo install cargo-c --version 0.10.28+cargo-0.101.0 --locked --quiet
     (cd "$src/yara-x" && cargo cinstall --locked --release -p yara-x-capi --prefix "$prefix" --libdir "$prefix/lib")
     rm -rf "$src"
     mkdir -p "$(dirname "$stamp")"

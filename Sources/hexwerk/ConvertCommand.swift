@@ -40,12 +40,12 @@ struct Convert: ParsableCommand {
                 let image = try HexRecords.parse(try String(contentsOfFile: input, encoding: .ascii))
                 start = image.startAddress
                 startSegment = image.startSegment
-                for w in image.warnings { FileHandle.standardError.write(Data(("hexwerk: \(input): " + L("Warning: %@", w) + "\n").utf8)) }
-                FileHandle.standardError.write(
-                    Data(
-                        (L(
-                            "%ld segment(s) from 0x%llX, %ld bytes, %ld gap(s)", image.segments.count, image.base,
-                            image.segments.reduce(0) { $0 + $1.data.count }, image.gaps.count) + "\n").utf8))
+                for w in image.warnings { printError("\(input): " + L("Warning: %@", w)) }
+                printError(
+                    L(
+                        "%ld segment(s) from 0x%llX, %ld bytes, %ld gap(s)", image.segments.count, image.base,
+                        image.segments.reduce(0) { $0 + $1.data.count }, image.gaps.count),
+                    prefix: "")
                 if outFmt == .bin {
                     // Only a flat binary needs the gaps filled.
                     guard let f = UInt8(fill, radix: 16) else { throw ValidationError(L("--fill expects a hex byte")) }
@@ -72,12 +72,12 @@ struct Convert: ParsableCommand {
                 }
             try out.write(to: URL(fileURLWithPath: output), options: .atomic)
         } catch let e as HexRecords.HexRecordError {
-            FileHandle.standardError.write(Data("hexwerk: \(input): \(e)\n".utf8))
+            printError("\(input): \(e)")
             throw ExitCode(2)
         } catch let e as ValidationError {
             throw e
         } catch {
-            FileHandle.standardError.write(Data("hexwerk: \(error.localizedDescription)\n".utf8))
+            printError("\(error.localizedDescription)")
             throw ExitCode(1)
         }
     }

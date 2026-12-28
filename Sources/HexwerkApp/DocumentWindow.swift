@@ -1001,7 +1001,7 @@ final class DocumentWindowController: NSWindowController, NSWindowDelegate, NSMe
             model.structure.apply(URL(fileURLWithPath: f.path), title: f.title, snapshot: file.snapshot())
         }
         let rules = s.yaraRules.map { URL(fileURLWithPath: $0) }.filter { FileManager.default.fileExists(atPath: $0.path) }
-        if !rules.isEmpty { model.yara.ruleFiles = rules }
+        model.yara.useProjectRules(rules)
         if model.importInfo == nil, s.offsetBase != 0 { model.offsetBase = s.offsetBase }
         model.rules.fileRules = s.highlightRules
         model.checksumExclusions = s.checksumExclusions.compactMap { $0.range(in: n) }.sorted { $0.lowerBound < $1.lowerBound }

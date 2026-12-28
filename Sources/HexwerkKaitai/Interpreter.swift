@@ -116,6 +116,11 @@ public struct ParseLimits: Sendable {
     public var maxDepth = 256
     public var maxNodes = 1_000_000
     public var maxSeconds = 30.0
+    /// Decompressed bytes of one `process: zlib`, and of all together: the
+    /// results stay in memory until the parse ends, so many small bombs would
+    /// add up.
+    public var maxInflated = 256 << 20
+    public var maxInflatedTotal = 512 << 20
     public init() {}
 }
 
@@ -252,6 +257,8 @@ public final class KaitaiInterpreter {
     private let limits: ParseLimits
     private let shouldContinue: () -> Bool
     private var nodes = 0
+    /// Bytes decompressed so far.
+    private var inflated = 0
     /// Objects whose instances `forceInstances` evaluated. Value instances
     /// can reach an object many times (`_root`, `_parent`, two instances
     /// with the same object); forcing each once keeps it linear.
@@ -259,8 +266,9 @@ public final class KaitaiInterpreter {
     /// Objects being turned into display nodes, root first: a value
     /// instance like `_root` or `_parent` refers back to one of them.
     private var displayPath = Set<ObjectIdentifier>()
-    /// Display nodes built; shared objects are shown once per reference,
-    /// which can multiply, so this has the same limit as parsing.
+    /// Display nodes built, of every kind (a lazy array is one). Shared
+    /// objects and arrays are shown once per reference, which can multiply:
+    /// see `displayFull`.
     private var displayNodes = 0
     private var nextStreamID = 1
     private var deadline = Date()
@@ -660,7 +668,15 @@ public final class KaitaiInterpreter {
     private func process(_ attr: AttrSpec, _ b: [UInt8], _ ctx: Ctx) throws -> [UInt8] {
         switch attr.process {
         case nil: return b
-        case .zlib: return try Process.zlibInflate(b)
+        case .zlib:
+            let limit = min(limits.maxInflated, limits.maxInflatedTotal - inflated)
+            guard let out = try Process.zlibInflate(b, limit: limit, check: checkTime) else {
+                let total = limit < limits.maxInflated
+                throw KaitaiError(
+                    L("zlib: more than %ld bytes of decompressed data", total ? limits.maxInflatedTotal : limits.maxInflated))
+            }
+            inflated += out.count
+            return out
         case .xor(let k):
             switch try eval(k, ctx) {
             case .int(let n): return Process.xor(b, key: [UInt8(truncatingIfNeeded: n)])
@@ -1156,19 +1172,24 @@ public final class KaitaiInterpreter {
 
     // MARK: Tree for display
 
+    /// Everything parsed is shown; on top of that at most `maxNodes` more.
+    private var displayFull: Bool { displayNodes - nodes > limits.maxNodes }
+    private var displayFullMessage: String { L("More than %@ nodes, aborted", "\(limits.maxNodes)") }
+
     private func node(name: String, value: KValue, info: FieldInfo?, typeName: String, id: inout Int) -> ParseNode {
         id += 1
         let myID = id
         let range: Range<UInt64>? = info.flatMap { i in i.stream.fileBase.map { ($0 + i.start) ..< ($0 + i.end) } }
+        displayNodes += 1
+        // The first node over the limit says so; the loops below then stop.
+        guard !displayFull else {
+            return ParseNode(
+                id: myID, name: name, typeName: typeName, value: nil, range: range,
+                children: [], error: displayFullMessage, number: nil)
+        }
         switch value {
         case .obj(let o):
             let objRange = o.io.fileBase.map { ($0 + o.start) ..< ($0 + o.end) }
-            displayNodes += 1
-            guard displayNodes <= limits.maxNodes else {
-                return ParseNode(
-                    id: myID, name: name, typeName: o.type.name, value: nil, range: range ?? objRange,
-                    children: [], error: L("More than %@ nodes, aborted", "\(limits.maxNodes)"), number: nil)
-            }
             // Expanding it again would recurse until the stack overflows.
             guard displayPath.insert(ObjectIdentifier(o)).inserted else {
                 return ParseNode(
@@ -1177,14 +1198,14 @@ public final class KaitaiInterpreter {
             }
             defer { displayPath.remove(ObjectIdentifier(o)) }
             var children: [ParseNode] = []
-            for p in o.type.params {
+            for p in o.type.params where !displayFull {
                 if let v = o.params[p] { children.append(node(name: p, value: v, info: nil, typeName: "param", id: &id)) }
             }
-            for a in o.type.seq {
+            for a in o.type.seq where !displayFull {
                 guard let v = o.fields[a.id] else { continue }
                 children.append(node(name: a.id, value: v, info: o.info[a.id], typeName: o.info[a.id]?.typeName ?? "", id: &id))
             }
-            for a in o.type.instances {
+            for a in o.type.instances where !displayFull {
                 if let v = o.instanceValues[a.id] {
                     children.append(
                         node(
@@ -1192,8 +1213,11 @@ public final class KaitaiInterpreter {
                             typeName: a.value == nil ? (o.info[a.id]?.typeName ?? "") : L("value"), id: &id))
                 } else if let e = o.instanceErrors[a.id] {
                     id += 1
+                    displayNodes += 1
+                    // This node can be the first over the limit, too.
+                    let message = displayFull ? displayFullMessage : e.description
                     children.append(
-                        ParseNode(id: id, name: a.id, typeName: "", value: nil, range: nil, children: [], error: e.description, number: nil)
+                        ParseNode(id: id, name: a.id, typeName: "", value: nil, range: nil, children: [], error: message, number: nil)
                     )
                 }
             }
@@ -1215,6 +1239,7 @@ public final class KaitaiInterpreter {
             }
             var children: [ParseNode] = []
             for (i, v) in items.enumerated() {
+                if displayFull { break }
                 var elInfo: FieldInfo? = nil
                 if let info, i < info.elements.count {
                     elInfo = FieldInfo(

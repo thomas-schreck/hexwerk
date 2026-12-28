@@ -27,13 +27,13 @@ struct Script: ParsableCommand {
             source = script
         } else {
             do { source = try String(contentsOfFile: script, encoding: .utf8) } catch {
-                FileHandle.standardError.write(Data("hexwerk: \(script): \(error.localizedDescription)\n".utf8))
+                printError("\(script): \(error.localizedDescription)")
                 throw ExitCode(1)
             }
         }
         let doc: Document
         do { doc = try Document(url: URL(fileURLWithPath: file)) } catch {
-            FileHandle.standardError.write(Data("hexwerk: \(error)\n".utf8))
+            printError("\(error)")
             throw ExitCode(1)
         }
         // The script runs in the sandboxed child on a copy; its changes are
@@ -47,12 +47,12 @@ struct Script: ParsableCommand {
         let r = outcome.result
         for line in r.output { print(TerminalText.escape(line, keepingLayout: true)) }
         if let e = r.error {
-            FileHandle.standardError.write(Data("hexwerk: \(e)\n".utf8))
+            printError("\(e)")
             throw ExitCode(e.isTimeout ? 3 : 2)
         }
         if let edited = outcome.edited {
             do { try doc.adopt(edited, map: map, base: base) } catch {
-                FileHandle.standardError.write(Data("hexwerk: \(error)\n".utf8))
+                printError("\(error)")
                 throw ExitCode(1)
             }
         }
@@ -60,7 +60,7 @@ struct Script: ParsableCommand {
         // Checked only now, against the content with the edits taken over.
         let marks: [ScriptAnnotation]
         do { marks = try ScriptAnnotation.checked(r.annotations, documentCount: doc.count) } catch {
-            FileHandle.standardError.write(Data("hexwerk: \(error)\n".utf8))
+            printError("\(error)")
             throw ExitCode(1)
         }
         for a in marks {
@@ -73,11 +73,11 @@ struct Script: ParsableCommand {
         guard doc.isModified else { return }
         if write {
             do { try doc.save() } catch {
-                FileHandle.standardError.write(Data("hexwerk: \(error)\n".utf8))
+                printError("\(error)")
                 throw ExitCode(1)
             }
         } else {
-            FileHandle.standardError.write(Data(("hexwerk: " + L("%ld change(s) not saved (--write)", r.edits) + "\n").utf8))
+            printError(L("%ld change(s) not saved (--write)", r.edits))
         }
     }
 }

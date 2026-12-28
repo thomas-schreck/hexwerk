@@ -69,6 +69,24 @@ import Testing
         }
     }
 
+    /// Crafted files can need a full LCS table between any two anchors: with
+    /// the budget spent, gaps are replaced as a whole and still rebuild B.
+    @Test func exactGapsHaveABudget() {
+        var rng = SplitMix(seed: 9)
+        let p = random(1000, &rng), q = random(1000, &rng), r = random(1000, &rng)
+        let gapA: [UInt8] = [1, 2, 3, 4, 5, 6, 7, 8]
+        let gapB: [UInt8] = [0xF1, 2, 3, 4, 0xF2, 0xF3, 5, 6, 7, 0xF8]
+        let a = p + gapA + q + gapA + r
+        let b = p + gapB + q + gapB + r
+        let exact = AlignedDiff.diff(a, b)
+        #expect(exact.count == 6)
+        #expect(apply(exact, a, b) == b)
+        // Enough for the first gap only.
+        let limited = AlignedDiff.diff(a, b, maxCells: gapA.count * gapB.count)
+        #expect(limited == Array(exact.prefix(3)) + [DiffOp(.replace, a: 2008 ..< 2016, b: 2010 ..< 2020)])
+        #expect(apply(limited, a, b) == b)
+    }
+
     @Test func positionalFallback() throws {
         let ua = try tempFile(Data([1, 2, 3, 4])), ub = try tempFile(Data([1, 9, 3, 4, 5, 6]))
         defer { try? FileManager.default.removeItem(at: ua); try? FileManager.default.removeItem(at: ub) }

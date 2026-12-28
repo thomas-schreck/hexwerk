@@ -31,6 +31,27 @@ import Testing
         #expect(ProjectStore.load(for: file, in: dir) == nil)
     }
 
+    /// A project file from someone else names rules for its window; the saved
+    /// list only changes by what the user adds or removes.
+    @Test func projectRulesDoNotReachTheSavedList() {
+        let own = URL(fileURLWithPath: "/rules/own.yar"), foreign = URL(fileURLWithPath: "/tmp/foreign.yar")
+        let added = URL(fileURLWithPath: "/rules/added.yar")
+        var list = RuleFileList(saved: [own.path])
+        list.useProject([])
+        #expect(list.files == [own])
+        list.useProject([foreign])
+        #expect(list.files == [foreign])
+        var saved = list.add([added, added], saved: [own.path])
+        #expect(list.files == [foreign, added])
+        #expect(saved == [own.path, added.path])
+        saved = list.remove(foreign, saved: saved)
+        #expect(list.files == [added])
+        #expect(saved == [own.path, added.path])
+        saved = list.remove(added, saved: saved)
+        #expect(list.files.isEmpty)
+        #expect(saved == [own.path])
+    }
+
     @Test func sidecarNextToFile() throws {
         let central = try tempDir(), folder = try tempDir()
         defer { for d in [central, folder] { try? FileManager.default.removeItem(at: d) } }

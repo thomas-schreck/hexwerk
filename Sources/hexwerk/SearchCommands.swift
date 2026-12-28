@@ -24,8 +24,7 @@ struct Find: ParsableCommand {
             do { hits = try RegexSearch.find(pattern, ignoreCase: ignoreCase, in: try openSnapshot(file)) } catch let e as ExitCode {
                 throw e
             } catch {
-                FileHandle.standardError.write(
-                    Data(("hexwerk: " + L("invalid regular expression: %@", error.localizedDescription) + "\n").utf8))
+                printError(L("invalid regular expression: %@", error.localizedDescription))
                 throw ExitCode(1)
             }
             if json {
@@ -51,8 +50,7 @@ struct Find: ParsableCommand {
             p = .number(pattern, kind: SearchPattern.NumberKind(rawValue: mode.rawValue)!, endian: endian.value)
         }
         guard let p else {
-            FileHandle.standardError.write(
-                Data(("hexwerk: " + L("invalid pattern \"%@\" for --mode %@", pattern, mode.rawValue) + "\n").utf8))
+            printError(L("invalid pattern \"%@\" for --mode %@", pattern, mode.rawValue))
             throw ExitCode(1)
         }
         let hits = Search.find(p, in: try openSnapshot(file))
@@ -67,7 +65,7 @@ struct Find: ParsableCommand {
 
 /// Results were cut off at a hit limit: say so on stderr, keep stdout clean.
 func reportStopped(_ limit: Int) {
-    FileHandle.standardError.write(Data(("hexwerk: " + L("stopped after %ld hits", limit) + "\n").utf8))
+    printError(L("stopped after %ld hits", limit))
 }
 
 struct Diff: ParsableCommand {
@@ -150,7 +148,7 @@ struct Hash: ParsableCommand {
                             || $0.cliName.replacingOccurrences(of: "-", with: "").replacingOccurrences(of: "/", with: "") == key
                     })
                 else {
-                    FileHandle.standardError.write(Data(("hexwerk: " + L("unknown algorithm %@ (see --help)", name) + "\n").utf8))
+                    printError(L("unknown algorithm %@ (see --help)", name))
                     throw ExitCode(64)
                 }
                 algos.append(a)
@@ -166,7 +164,11 @@ struct Hash: ParsableCommand {
         let w = algos.map(\.rawValue.count).max() ?? 0
         for a in algos {
             let value = result[a] ?? "?"
-            print(algos.count == 1 ? "\(value)  \(file)" : a.rawValue.padding(toLength: w, withPad: " ", startingAt: 0) + "  " + value)
+            if algos.count == 1 {
+                print("\(value)  \(TerminalText.escape(file))")
+            } else {
+                print(a.rawValue.padding(toLength: w, withPad: " ", startingAt: 0) + "  " + value)
+            }
         }
     }
 }
